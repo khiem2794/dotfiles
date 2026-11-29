@@ -468,6 +468,15 @@ Singleton {
     }
   }
 
+  // Exit the compositor (same as Hyprland's hl.dsp.exit())
+  function exitCompositor() {
+    Logger.i("Compositor", "Exit requested");
+    if (executeSessionAction("exit"))
+      return;
+
+    Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.exit()"]);
+  }
+
   function shutdown() {
     Logger.i("Compositor", "Shutdown requested");
     if (executeSessionAction("shutdown"))

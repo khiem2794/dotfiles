@@ -50,6 +50,12 @@ ColumnLayout {
       "required": false
     },
     {
+      "id": "exit",
+      "text": I18n.tr("common.exit"),
+      "enabled": true,
+      "required": false
+    },
+    {
       "id": "shutdown",
       "text": I18n.tr("common.shutdown"),
       "enabled": true,

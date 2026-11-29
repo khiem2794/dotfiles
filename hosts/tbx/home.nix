@@ -39,14 +39,13 @@ in {
     pkgsUnstable.claude-code
   ];
 
+  home.sessionPath = [ "$HOME/.local/bin" ];
+
   programs.bash = {
     enable = true;
     shellAliases = {
       ll = "ls -la";
     };
-    initExtra = ''
-      export PATH="$HOME/.local/bin:$PATH"
-    '';
   };
 
   programs.starship = {

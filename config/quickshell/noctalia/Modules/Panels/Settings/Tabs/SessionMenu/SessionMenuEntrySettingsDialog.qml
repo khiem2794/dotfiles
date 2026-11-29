@@ -24,6 +24,7 @@ Popup {
     "reboot": "systemctl reboot || loginctl reboot",
     "rebootToUefi": "systemctl reboot --firmware-setup",
     "logout": I18n.tr("panels.session-menu.entry-settings-default-command-logout"),
+    "exit": I18n.tr("panels.session-menu.entry-settings-default-command-exit"),
     "shutdown": "systemctl poweroff || loginctl poweroff"
   }
 

@@ -48,6 +48,7 @@ Singleton {
     "lock": "lock",
     "lock-pause": "lock-pause",
     "logout": "logout",
+    "exit": "door-exit",
     "reboot": "refresh",
     "suspend": "player-pause",
     "hibernate": "zzz",

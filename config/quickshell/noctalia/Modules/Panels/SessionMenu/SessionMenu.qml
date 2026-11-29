@@ -113,6 +113,11 @@ SmartPanel {
       "title": I18n.tr("common.logout"),
       "isShutdown": false
     },
+    "exit": {
+      "icon": "exit",
+      "title": I18n.tr("common.exit"),
+      "isShutdown": false
+    },
     "shutdown": {
       "icon": "shutdown",
       "title": I18n.tr("common.shutdown"),
@@ -240,6 +245,9 @@ SmartPanel {
       break;
     case "logout":
       CompositorService.logout();
+      break;
+    case "exit":
+      CompositorService.exitCompositor();
       break;
     case "shutdown":
       CompositorService.shutdown();
