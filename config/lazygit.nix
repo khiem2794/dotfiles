@@ -4,10 +4,10 @@
         settings = {
             promptToReturnFromSubprocess = false;
             git = {
-                pagers = [
+                diffRenderers = [
                     {
                         colorArg = "always";
-                        pager = "delta --line-numbers --paging=never";
+                        command = "delta --line-numbers --paging=never";
                     }
                 ];
                 log = {
