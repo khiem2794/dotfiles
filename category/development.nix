@@ -1,4 +1,4 @@
-{ config, pkgs, pkgsUnstable, ... }: {
+{ lib, pkgs, pkgsUnstable, host, ... }: {
   imports = [
     ../software/git.nix
     ../software/herdr.nix
@@ -10,7 +10,6 @@
 
   home.packages = [
     pkgs.uv
-    (config.lib.nixGL.wrap pkgs.vscode)
     pkgsUnstable.claude-code
-  ];
+  ] ++ lib.optionals (host.type == "nixos") [ pkgsUnstable.vscode ];
 }
