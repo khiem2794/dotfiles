@@ -1,4 +1,4 @@
--- Host-specific variables and environment, provided by each host's home.nix.
+-- Host-specific variables and environment, generated from host/host.nix.
 local configDir = os.getenv("HOME") .. "/.config/hypr"
 
 local function try_dofile(path)

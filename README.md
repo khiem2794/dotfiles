@@ -37,11 +37,11 @@
     cp /etc/nixos/hardware-configuration.nix host/hardware.nix
 
     # host/*.nix is untracked, so use a path: flake reference, not .#
-    sudo nixos-rebuild switch --flake path:.#<hostname>  # type = "nixos"
-    home-manager switch --flake path:.#<hostname>        # type = "home"
+    sudo nixos-rebuild switch --flake path:.#<hostname>      # type = "nixos"
+    home-manager switch -b backup --flake path:.#<hostname>  # type = "home"
 
     # First run of home-manager, before it is installed
-    nix run home-manager/release-26.05 -- switch --flake path:.#<hostname>
+    nix run home-manager/release-26.05 -- switch -b backup --flake path:.#<hostname>
   ```
 
   Configs linked with `mkOutOfStoreSymlink` (nvim, kitty, hypr, ...) point at the repo, so edits apply without a rebuild. The `hypr` values in `host.nix` do need one. `dotfiles` in `host.nix` must match the clone location relative to `$HOME`.

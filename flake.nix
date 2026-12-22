@@ -57,7 +57,7 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = {
-                  inherit host nixgl herdr-nix;
+                  inherit host herdr-nix;
                   pkgsUnstable = pkgsUnstable host.arch;
                 };
                 users."${host.user}" = import ./host/home.nix;

@@ -1,4 +1,4 @@
-{ pkgs, pkgsUnstable, host, ... }: {
+{ config, pkgs, pkgsUnstable, host, ... }: {
   imports = [
     (if host.type == "home" then ../system/generic-linux.nix else ../system/nixos.nix)
 
@@ -21,8 +21,10 @@
   # Software without a config
   home.packages = with pkgs; [
     fd jq
-    yazi imv mpv
+    yazi
+    (config.lib.nixGL.wrap imv)
+    (config.lib.nixGL.wrap mpv)
 
-    pkgsUnstable.firefox
+    (config.lib.nixGL.wrap pkgsUnstable.firefox)
   ];
 }
