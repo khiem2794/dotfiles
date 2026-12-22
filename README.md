@@ -1,7 +1,7 @@
 <h1 align=center>NixOS Hyprland Dotfiles</h1>
 
 <div align="center">
-<a href="#layout">Layout</a> - <a href="#setup">Setup</a> - <a href="#new-host">New host</a>
+<a href="#layout">Layout</a> - <a href="#setup">Setup</a> - <a href="#new-software">New software</a>
 </div>
 
 ---
@@ -9,31 +9,33 @@
 <h2 id="layout">1. Layout</h2>
 
   ```
-    flake.nix                 # builds one config from config/_host.nix
-    config/_host.example.nix  # template for the local host file
-    config/_host.nix          # local host file (git-ignored)
-    config/                   # shared configs: hypr, quickshell, kitty, nvim, git, lazygit, mise, ...
-    hosts/<dir>/
-      configuration.nix       # NixOS system (nixos hosts only)
-      hardware-configuration.nix
-      home.nix                # home-manager: packages and dotfile links
-      hypr/var.lua, env.lua   # per-host Hyprland variables
+    flake.nix          # builds one config from host/
+    host/              # this machine: *.nix is git-ignored, *.example.nix is the template
+      host.nix         # values: user, hostname, type, git, hypr
+      home.nix         # picks from software/, plus packages without a config
+      configuration.nix, hardware.nix  # NixOS only
+    system/            # NixOS settings, grouped: base, desktop, laptop
+    software/          # one file per app: package + config link
+    config/            # raw app configs
+    hosts/             # old per-machine files, kept until each machine has moved to host/
   ```
 
-  Hosts:
-  - `tbx`, `t14`: NixOS + home-manager module
-  - `work`: standalone home-manager on a non-NixOS distro (GUI apps wrapped with nixGL)
+  `type` in `host.nix` is `nixos` (NixOS + home-manager module) or `home` (standalone home-manager on another distro, GUI apps wrapped with nixGL).
 
 <h2 id="setup">2. Setup</h2>
 
   ```bash
     git clone <repo> ~/Repos/dotfiles && cd ~/Repos/dotfiles
 
-    # Create the local host config, then fill it in
-    # type = "home" -> homeConfigurations, otherwise nixosConfigurations
-    cp config/_host.example.nix config/_host.nix
+    # Create the files for this machine, then fill them in
+    cp host/host.example.nix host/host.nix
+    cp host/home.example.nix host/home.nix
 
-    # config/_host.nix is untracked, so use a path: flake reference, not .#
+    # type = "nixos" only
+    cp host/configuration.example.nix host/configuration.nix
+    cp /etc/nixos/hardware-configuration.nix host/hardware.nix
+
+    # host/*.nix is untracked, so use a path: flake reference, not .#
     sudo nixos-rebuild switch --flake path:.#<hostname>  # type = "nixos"
     home-manager switch --flake path:.#<hostname>        # type = "home"
 
@@ -41,10 +43,10 @@
     nix run home-manager/release-26.05 -- switch --flake path:.#<hostname>
   ```
 
-  Configs linked with `mkOutOfStoreSymlink` (nvim, kitty, hypr, ...) point at the repo, so edits apply without a rebuild. `dotfiles` in `_host.nix` must match the clone location relative to `$HOME`.
+  Configs linked with `mkOutOfStoreSymlink` (nvim, kitty, hypr, ...) point at the repo, so edits apply without a rebuild. The `hypr` values in `host.nix` do need one. `dotfiles` in `host.nix` must match the clone location relative to `$HOME`.
 
-<h2 id="new-host">3. Adding a new host</h2>
+<h2 id="new-software">3. Adding software</h2>
 
-  - Copy an existing `hosts/<dir>/` that matches the type (`tbx` for NixOS, `work` for home-manager).
-  - NixOS: replace `hardware-configuration.nix` with the one from `/etc/nixos/`, and set `networking.hostName` and the user in `configuration.nix`.
-  - Set `dir` in `config/_host.nix` to the new folder name.
+  - No config: add the package to `home.packages` in `host/home.nix`.
+  - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then import it in `host/home.nix`.
+  - Needs NixOS itself (services, drivers): add it to a file in `system/` and import that in `host/configuration.nix`.

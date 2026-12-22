@@ -1,0 +1,8 @@
+{ ... }: {
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = false;
+  };
+  services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
+}

@@ -1,4 +1,6 @@
-{ lib, host, ... }: {
+{ pkgs, host, ... }: {
+    home.packages = [ pkgs.delta ];
+
     programs.git = {
         enable = true;
 

@@ -23,7 +23,7 @@
 
   outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixgl, herdr-nix, ... }:
     let
-      host = import ./config/_host.nix;
+      host = import ./host/host.nix;
 
       pkgsUnstable = system: import nixpkgs-unstable {
         system = system;
@@ -41,7 +41,7 @@
             pkgsUnstable = pkgsUnstable host.arch;
           };
           modules = [
-            ./hosts/${host.dir}/home.nix
+            ./host/home.nix
           ];
         };
 
@@ -50,17 +50,17 @@
           system = host.arch;
           specialArgs = { inherit host; };
           modules = [
-            ./hosts/${host.dir}/configuration.nix
+            ./host/configuration.nix
             home-manager.nixosModules.home-manager
             {
               home-manager = {
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = {
-                  inherit host herdr-nix;
+                  inherit host nixgl herdr-nix;
                   pkgsUnstable = pkgsUnstable host.arch;
                 };
-                users."${host.user}" = import ./hosts/${host.dir}/home.nix;
+                users."${host.user}" = import ./host/home.nix;
                 backupFileExtension = "backup";
               };
             }
