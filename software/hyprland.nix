@@ -1,4 +1,4 @@
-# The package comes from system/desktop.nix, or from the distro on non-NixOS.
+# The package comes from programs.hyprland in host/configuration.nix, or from the distro on non-NixOS.
 { config, lib, host, ... }: {
   xdg.configFile."hypr/hyprland.lua".source =
     config.lib.file.mkOutOfStoreSymlink "/home/${host.user}/${host.dotfiles}/config/hypr/hyprland.lua";

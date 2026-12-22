@@ -12,9 +12,10 @@
     flake.nix          # builds one config from host/
     host/              # this machine: *.nix is git-ignored, *.example.nix is the template
       host.nix         # values: user, hostname, type, git, hypr
-      home.nix         # picks from software/, plus packages without a config
+      home.nix         # picks from system/, category/ and software/, plus packages without a config
       configuration.nix, hardware.nix  # NixOS only
-    system/            # NixOS settings, grouped: base, desktop, laptop
+    system/            # system-specific packages and config: nixos, generic-linux
+    category/          # groups of software: desktop, development
     software/          # one file per app: package + config link
     config/            # raw app configs
     hosts/             # old per-machine files, kept until each machine has moved to host/
@@ -48,5 +49,6 @@
 <h2 id="new-software">3. Adding software</h2>
 
   - No config: add the package to `home.packages` in `host/home.nix`.
-  - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then import it in `host/home.nix`.
-  - Needs NixOS itself (services, drivers): add it to a file in `system/` and import that in `host/configuration.nix`.
+  - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then import it in `host/home.nix` or a file in `category/`.
+  - Only for one kind of system: add it to `system/nixos.nix` or `system/generic-linux.nix`.
+  - Needs NixOS itself (services, drivers): add it to `host/configuration.nix`.
