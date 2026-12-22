@@ -1,4 +1,4 @@
-{ pkgs, pkgsUnstable, ... }: {
+{ config, pkgs, pkgsUnstable, ... }: {
   imports = [
     ../software/git.nix
     ../software/herdr.nix
@@ -10,6 +10,7 @@
 
   home.packages = [
     pkgs.uv
+    (config.lib.nixGL.wrap pkgs.vscode)
     pkgsUnstable.claude-code
   ];
 }
