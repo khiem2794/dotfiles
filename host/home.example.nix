@@ -1,6 +1,6 @@
 { config, pkgs, pkgsUnstable, host, ... }: {
   imports = [
-    (if host.type == "home" then ../system/generic-linux.nix else ../system/nixos.nix)
+    (if host.type == "home" then ../category/generic-linux.nix else {})
 
     ../category/desktop.nix
     ../category/development.nix
@@ -18,10 +18,8 @@
     VISUAL = "nvim";
   };
 
-  # Software without a config
   home.packages = with pkgs; [
-    fd jq
-    yazi
+    fd jq yazi
     (config.lib.nixGL.wrap imv)
     (config.lib.nixGL.wrap mpv)
 

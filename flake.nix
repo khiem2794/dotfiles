@@ -19,9 +19,14 @@
       url = "github:herdrdev/herdr-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nix-dokploy = {
+      url = "github:el-kurto/nix-dokploy";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixgl, herdr-nix, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixgl, herdr-nix, nix-dokploy, ... }:
     let
       host = import ./host/host.nix;
 
@@ -48,7 +53,7 @@
       mkNixOSConfiguration = host:
         nixpkgs.lib.nixosSystem {
           system = host.arch;
-          specialArgs = { inherit host; };
+          specialArgs = { inherit host nix-dokploy; };
           modules = [
             ./host/configuration.nix
             home-manager.nixosModules.home-manager

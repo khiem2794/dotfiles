@@ -4,6 +4,7 @@
   hostname = "[pc_hostname]";
   arch = "x86_64-linux";
   dotfiles = "[dotfiles_location_relative_to_home]";
+  github_org = "[github_org]"; # Only for host/system/homelab.nix
   git = {
     name = "[username_for_git]";
     email = "[email_for_git]";

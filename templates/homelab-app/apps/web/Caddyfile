@@ -1,0 +1,8 @@
+:80 {
+	handle_path /api/* {
+		reverse_proxy api:8080
+	}
+	handle {
+		respond "hello from web"
+	}
+}

@@ -1,0 +1,8 @@
+# No `ports:`. Public services get a domain in Dokploy, the rest stay private.
+services:
+  web:
+    build: apps/web
+    restart: unless-stopped
+  api:
+    build: apps/api
+    restart: unless-stopped

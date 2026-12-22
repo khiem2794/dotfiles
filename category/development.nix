@@ -11,5 +11,5 @@
   home.packages = [
     pkgs.uv
     pkgsUnstable.claude-code
-  ] ++ lib.optionals (host.type == "nixos") [ pkgsUnstable.vscode ];
+  ] ++ lib.optionals (host.type == "nixos") [ pkgs.gcc pkgs.gnumake pkgsUnstable.vscode ];
 }

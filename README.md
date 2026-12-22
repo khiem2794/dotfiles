@@ -1,7 +1,7 @@
 <h1 align=center>NixOS Hyprland Dotfiles</h1>
 
 <div align="center">
-<a href="#layout">Layout</a> - <a href="#setup">Setup</a> - <a href="#new-software">New software</a>
+<a href="#layout">Layout</a> - <a href="#setup">Setup</a> - <a href="#new-software">New software</a> - <a href="#homelab">Homelab</a>
 </div>
 
 ---
@@ -12,12 +12,14 @@
     flake.nix          # builds one config from host/
     host/              # this machine: *.nix is git-ignored, *.example.nix is the template
       host.nix         # values: user, hostname, type, git, hypr
-      home.nix         # picks from system/, category/ and software/, plus packages without a config
+      home.nix         # picks from category/ and software/, plus packages without a config
       configuration.nix, hardware.nix  # NixOS only
-    system/            # system-specific packages and config: nixos, generic-linux
-    category/          # groups of software: desktop, development
-    software/          # one file per app: package + config link
+      system/          # tracked NixOS modules: base, desktop, homelab
+    category/          # groups of software: desktop, development, server, generic-linux
+    software/          # one file per app: package + config link (dokploy.nix is a NixOS module)
     config/            # raw app configs
+    docs/              # homelab plan and setup
+    templates/         # starting point for repos hosted on the homelab
     hosts/             # old per-machine files, kept until each machine has moved to host/
   ```
 
@@ -50,5 +52,9 @@
 
   - No config: add the package to `home.packages` in `host/home.nix`.
   - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then import it in `host/home.nix` or a file in `category/`.
-  - Only for one kind of system: add it to `system/nixos.nix` or `system/generic-linux.nix`.
-  - Needs NixOS itself (services, drivers): add it to `host/configuration.nix`.
+  - Only for non-NixOS systems: add it to `category/generic-linux.nix`.
+  - Needs NixOS itself (services, drivers): add it to `host/system/` or `host/configuration.nix`.
+
+<h2 id="homelab">4. Homelab</h2>
+
+  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so import it in `host/configuration.nix` and set `github_org` in `host.nix`. Setup steps and design are in [docs/homelab.md](docs/homelab.md).

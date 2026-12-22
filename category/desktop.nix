@@ -1,4 +1,4 @@
-{ ... }: {
+{ pkgs, ... }: {
   imports = [
     ../software/clipboard.nix
     ../software/fastfetch.nix
@@ -7,5 +7,12 @@
     ../software/kitty.nix
     ../software/quickshell.nix
     ../software/zellij.nix
+  ];
+
+  home.packages = with pkgs; [
+    playerctl
+    imagemagick
+    nerd-fonts.jetbrains-mono
+    material-symbols
   ];
 }
