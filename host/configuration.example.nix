@@ -1,11 +1,6 @@
 # NixOS only. Start from /etc/nixos/configuration.nix and merge in what you need from here.
-{ ... }: {
-  imports = [
-    ./hardware.nix
-    ./system/base.nix
-    ./system/desktop.nix
-    # ./system/homelab.nix
-  ];
+{ host, ... }: {
+  imports = [ ./hardware-configuration.nix ./system/base.nix ] ++ map (name: ./system/${name}.nix) host.system;
 
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 5;

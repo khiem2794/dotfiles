@@ -23,7 +23,7 @@
 
 ## Dotfiles changes
 - `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`.
-- `host/system/homelab.nix` (new, tracked), imported from the PC's `host/configuration.nix`:
+- `host/system/homelab.nix` (new, tracked), enabled by `"homelab"` in the PC's `system` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
   - The runner, with `ephemeral = true` and `Restart` forced to `always`.
   - The Hermes container, with only `/var/lib/hermes` mounted and no Docker socket.
@@ -35,10 +35,10 @@
 ## First setup on the new PC
 1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware.nix`.
 2. Choose how the PC will run:
-   - **Without a screen:** leave `./system/desktop.nix` out of `host/configuration.nix`, and import `../category/server.nix` instead of `../category/desktop.nix` in `host/home.nix`.
+   - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `categories`.
    - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. In `host/configuration.nix`, change `{ ... }:` to `{ lib, ... }:` and add `services.getty.autologinUser = lib.mkForce null;`.
 3. In the BIOS, set it to power on when electricity returns.
-4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and uncomment `./system/homelab.nix` in `host/configuration.nix`.
+4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and add `"homelab"` to `system` there.
 5. Create the secret files as root (`sudo -i`). Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
 ```bash
 umask 077; mkdir -p /var/lib/homelab; cd /var/lib/homelab
