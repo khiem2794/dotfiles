@@ -35,7 +35,7 @@
 ## First setup on the new PC
 1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware.nix`.
 2. Choose how the PC will run:
-   - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `categories`.
+   - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `category`.
    - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. In `host/configuration.nix`, change `{ ... }:` to `{ lib, ... }:` and add `services.getty.autologinUser = lib.mkForce null;`.
 3. In the BIOS, set it to power on when electricity returns.
 4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and add `"homelab"` to `system` there.

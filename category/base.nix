@@ -7,7 +7,7 @@ let
     let pkg = lib.getAttrFromPath (lib.splitString "." name) (if unstable then pkgsUnstable else pkgs);
     in if gui then config.lib.nixGL.wrap pkg else pkg;
 in {
-  imports = map (name: ./${name}.nix) host.categories
+  imports = map (name: ./${name}.nix) host.category
   ++ map module (builtins.filter hasModule host.software);
 
   home.username = host.user;
@@ -29,5 +29,5 @@ in {
     store.cleanup = true;
   };
 
-  home.packages = map package (builtins.filter (entry: !hasModule entry) host.software);
+  home.packages = [ pkgs.fd pkgs.jq pkgs.yazi ] ++ map package (builtins.filter (entry: !hasModule entry) host.software);
 }

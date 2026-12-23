@@ -53,7 +53,7 @@
   Pick what a machine gets with the lists in `host.nix`. `base` is always imported, both in `category/` and `host/system/`.
 
   ```nix
-    categories = [ "desktop" "development" ];  # category/<name>.nix
+    category = [ "desktop" "development" ];  # category/<name>.nix
     software = [                               # software/<name>.nix if it exists, else from nixpkgs
       { name = "jq"; }
       { name = "opencode"; unstable = true; }  # from nixpkgs-unstable

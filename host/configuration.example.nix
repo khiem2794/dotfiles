@@ -6,6 +6,5 @@
   boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Keep the value from /etc/nixos/configuration.nix
-  system.stateVersion = "26.05";
+  system.stateVersion = host.stateVersion;
 }

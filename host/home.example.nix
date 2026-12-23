@@ -1,7 +1,8 @@
-{ ... }: {
+# home-manager entry point for this machine. Copy to home.nix.
+{ host, ... }: {
   imports = [ ../category/base.nix ];
 
-  home.stateVersion = "26.05";
+  home.stateVersion = host.stateVersion;
 
   home.sessionVariables = {
     EDITOR = "vim";

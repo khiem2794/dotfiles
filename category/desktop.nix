@@ -1,4 +1,4 @@
-{ config, pkgs, pkgsUnstable, ... }: {
+{ config, pkgs, ... }: {
   imports = [
     ../software/clipboard.nix
     ../software/fastfetch.nix
@@ -6,6 +6,7 @@
     ../software/hyprland.nix
     ../software/kitty.nix
     ../software/quickshell.nix
+    ../software/starship.nix
     ../software/zellij.nix
   ];
 
@@ -15,6 +16,7 @@
     nerd-fonts.jetbrains-mono
     material-symbols
 
-    (config.lib.nixGL.wrap pkgsUnstable.brave-origin)
+    (config.lib.nixGL.wrap imv)
+    (config.lib.nixGL.wrap mpv)
   ];
 }
