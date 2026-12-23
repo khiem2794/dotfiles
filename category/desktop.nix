@@ -1,4 +1,4 @@
-{ pkgs, ... }: {
+{ config, pkgs, pkgsUnstable, ... }: {
   imports = [
     ../software/clipboard.nix
     ../software/fastfetch.nix
@@ -14,5 +14,7 @@
     imagemagick
     nerd-fonts.jetbrains-mono
     material-symbols
+
+    (config.lib.nixGL.wrap pkgsUnstable.brave-origin)
   ];
 }
