@@ -1,8 +1,11 @@
 { pkgs, host, ... }: {
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
   time.timeZone = "Asia/Ho_Chi_Minh";
 
   networking.hostName = host.hostname;
   networking.networkmanager.enable = true;
+  networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
 
   users.users.${host.user} = {
     isNormalUser = true;
@@ -10,6 +13,8 @@
   };
 
   nixpkgs.config.allowUnfree = true;
+
+  environment.localBinInPath = true;
 
   environment.systemPackages = with pkgs; [
     vim wget git unzip
@@ -30,6 +35,6 @@
   nix.gc = {
     automatic = true;
     dates = "weekly";
-    options = "--delete-older-than 14d";
+    options = "--delete-older-than 7d";
   };
 }
