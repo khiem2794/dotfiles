@@ -5,6 +5,8 @@ let
 in {
   imports = [ ../../software/dokploy.nix ];
 
+  services.openssh.enable = true;
+  services.openssh.settings.PasswordAuthentication = true;
   services.tailscale = {
     enable = true;
     extraSetFlags = [ "--ssh" ];
