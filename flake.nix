@@ -21,7 +21,7 @@
     };
 
     nix-dokploy = {
-      url = "github:el-kurto/nix-dokploy";
+      url = "github:el-kurto/nix-dokploy/2eb074e2f713dbfaa299ee50975e1688eaed0ecf"; # Dokploy v0.31.13. Back up its database before changing this
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

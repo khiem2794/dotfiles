@@ -114,6 +114,7 @@
       "original": {
         "owner": "el-kurto",
         "repo": "nix-dokploy",
+        "rev": "2eb074e2f713dbfaa299ee50975e1688eaed0ecf",
         "type": "github"
       }
     },

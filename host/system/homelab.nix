@@ -8,6 +8,8 @@ in {
   services.openssh.enable = true;
   services.openssh.settings.PasswordAuthentication = true;
 
+  environment.shellAliases.hermes = "sudo docker exec -it hermes hermes";
+
   systemd.sleep.settings.Sleep = {
     AllowSuspend = false;
     AllowHibernation = false;
