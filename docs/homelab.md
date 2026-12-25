@@ -16,16 +16,16 @@
 - **Tailscale**: private access to the PC and the Dokploy panel.
 - **Docker + Dokploy**: Dokploy brings Traefik, which routes each domain to the right service.
 - **GitHub Actions runner**: `services.github-runners` in NixOS.
-- **Hermes**: official Docker image, using an open model through OpenRouter.
-- **Claude Code and `gh`**: installed inside the Hermes container, in its persistent home (`/opt/data/home`).
+- **Hermes**: official Docker image, using a model through Vercel AI Gateway. You chat with it on Telegram.
+- **Claude Code and `gh`**: from Nix, mounted read-only into the Hermes container. Their logins are in its persistent home (`/opt/data/home`).
 - **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`software/cloudflared.nix`), so it doesn't depend on Dokploy.
 
 ## Dotfiles changes
-- `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`.
+- `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`, together with `pkgsUnstable`.
 - `host/system/homelab.nix` (new, tracked), enabled by `"homelab"` in the PC's `system` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
   - The runner, with `ephemeral = true` and `Restart` forced to `always`.
-  - The Hermes container, with only `/var/lib/hermes` mounted and no Docker socket.
+  - The Hermes container, with `/var/lib/hermes`, `~/Repos` and, read-only, the dotfiles, `/nix/store`, Claude Code, `gh` and a git config. No Docker socket.
 - `software/dokploy.nix` (new), imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
@@ -39,13 +39,18 @@
    - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. In `host/configuration.nix`, change `{ ... }:` to `{ lib, ... }:` and add `services.getty.autologinUser = lib.mkForce null;`.
 3. In the BIOS, set it to power on when electricity returns.
 4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and add `"homelab"` to `system` there.
-5. Save the two tokens. For the tunnel, first create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels). Until a token exists, its service just keeps retrying.
+5. Create the secret files as root (`sudo -i`). Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
 ```bash
-sudo mkdir -p -m 700 /var/lib/homelab
-sudo bash -c 'umask 077; read -rsp "Runner token: " t; printf %s "$t" > /var/lib/homelab/runner-token'
-sudo bash -c 'umask 077; read -rsp "Tunnel token: " t; printf %s "$t" > /var/lib/homelab/cloudflared-token'
+umask 077; mkdir -p /var/lib/homelab; cd /var/lib/homelab
+for f in dokploy-db-password dokploy-auth-secret dokploy-encryption-key; do
+  [ -e $f ] || head -c 32 /dev/urandom | sha256sum | head -c 64 > $f
+done
+read -rsp "Runner token: " t; printf %s "$t" > runner-token
 ```
-   Dokploy's own secrets are created on the first start. If one goes missing later, Dokploy refuses to start instead of making a new one, because a new encryption key makes its saved data unreadable. Restore the file from a backup.
+   For the tunnel, create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels) and save its token. Until then the `cloudflared` service just keeps retrying.
+```bash
+umask 077; read -rsp "Tunnel token: " t; printf %s "$t" > /var/lib/homelab/cloudflared-token
+```
 6. Rebuild and log in to Tailscale. The Dokploy panel is then at `http://<hostname>:3000`. Create the admin account straight away, because the first visitor gets it.
 ```bash
 sudo nixos-rebuild switch --flake path:.#<hostname>
@@ -59,35 +64,33 @@ sudo systemctl stop docker-hermes
 sudo docker run -it --rm -v /var/lib/hermes:/opt/data nousresearch/hermes-agent setup
 sudo systemctl start docker-hermes
 ```
-Then install Claude Code and `gh` in its persistent home:
+Claude Code, `gh` and the git settings come from `host/system/homelab.nix`. Log in to both once; the logins stay in `/var/lib/hermes`:
 ```bash
 sudo docker exec -it -u hermes -e HOME=/opt/data/home hermes bash
-mkdir -p ~/.local/bin /opt/data/.local/bin
-curl -fsSL https://claude.ai/install.sh | bash
-ln -sf ~/.local/bin/claude /opt/data/.local/bin/claude
-curl -fsSL https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz \
-  | tar xz -C /opt/data/.local/bin --strip-components=2 --wildcards '*/bin/gh'
-export PATH=/opt/data/.local/bin:$PATH
 claude         # log in with your subscription, then /exit
 gh auth login  # GitHub.com, HTTPS, paste the Hermes token
-git config --global user.name hermes
-git config --global user.email hermes@localhost
 ```
 
+- **Projects** live in `~/Repos`. Hermes sees that folder at the same path as you, `/home/<user>/Repos`, and nothing else in your home. A new project only needs cloning there; no rebuild is needed.
+  - It runs with your user ID, so you can both edit the files. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
+  - Hermes can change everything in there, including git hooks and scripts that later run as you. The dotfiles are read-only for Hermes, because you build them as root.
+- **Updates:** Claude Code comes from `nixpkgs-unstable` and doesn't update itself. Run `nix flake update nixpkgs-unstable` and rebuild, which restarts Hermes.
+- **Never put a key in a Nix file.** Hermes can read all of `/nix/store`.
 - Hermes has a [built-in Claude Code skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code) that runs `claude -p "<task>"` in the project folder.
 - **Split the jobs:** Claude Code edits code. Hermes commits, pushes, reads CI and asks you before pushing risky files (see Risks).
 - `claude -p` denies anything that needs approval, so Hermes must pass the allowed tools, such as `Read,Edit,Write`.
 - **Sign-in:** the Claude Code login is saved in the persistent home. It does expire, so check it with `claude auth status --text`.
 - **Don't let Claude Code see an `ANTHROPIC_API_KEY`**, and don't use `--bare`. With `claude -p`, a key always overrides your subscription and gets billed; `--bare` ignores subscription logins.
 - **Terms:** [Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allows signing in to unmodified Claude Code with your own plan and expects ordinary individual use. The page doesn't directly cover another agent driving it, so keep it to your own projects. An API key is the fallback.
-- **Hermes' own model:** choose provider `openrouter` with `hermes model`, and put `OPENROUTER_API_KEY` in `/var/lib/hermes/.env`.
-  - Pick an open model that is good at tool calling and has at least 64,000 tokens of context, which Hermes' docs give as the minimum for agent use.
-  - Give the key a [credit limit with a daily reset](https://openrouter.ai/docs/guides/overview/auth/provisioning-api-keys), because Hermes runs all day.
-  - Check your OpenRouter privacy settings before sending private code. Data rules differ by provider.
+- **Hermes' own model:** chosen with `hermes model`, through Vercel AI Gateway. The key belongs only in Hermes' own settings in `/var/lib/hermes`.
+  - Pick a model that is good at tool calling and has at least 64,000 tokens of context, which Hermes' docs give as the minimum for agent use.
+  - Set a spending limit in Vercel, because Hermes runs all day.
+  - Check the data rules of the gateway and the model provider before sending private code.
   - Hermes reads messages, CI logs and your "yes", so don't choose the very cheapest model. A weak one is more likely to skip the approval rule.
-- **Keep the two separate:** don't set `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN` for OpenRouter in the container. They could redirect Claude Code away from your subscription.
+- **Keep the two separate:** don't set `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN` for the gateway in the container. They could redirect Claude Code away from your subscription.
+- **Telegram:** anyone can find a bot, so `TELEGRAM_ALLOWED_USERS` must list only your own user ID.
 - Keep shared rules in `AGENTS.md`, which Hermes loads, plus a `CLAUDE.md` containing only `@AGENTS.md`.
-- The container has no Nix, so the full tests run only in CI. Expect some push-and-fix rounds.
+- The container can't run `nix`, so the full tests run only in CI. Expect some push-and-fix rounds.
 
 ## Monorepos
 - **One repo = one Dokploy "Compose" app.** `docker-compose.yml` lists the web API, web UI, workers and so on, each built from its own folder.
@@ -144,35 +147,7 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 4. Runner and `ci.yml` → a green push to `main` reaches beta, and a red one doesn't.
 5. Hermes with Claude Code → a chat message ends in a green commit.
 6. Full loop → you ask for a change in chat and it appears on beta.
-7. Reboot and restore tests → everything returns, and a backup restores.
-
-## Dokploy backups
-`dokploy-backup` runs every night at 03:00, or at the next boot if the PC was off. It saves Dokploy's database, `/var/lib/dokploy` and `/var/lib/homelab` to `/var/backup/dokploy/<date>`, and deletes backups older than 14 days.
-
-- **Run one now:** `sudo systemctl start dokploy-backup`
-- **Check the last one:** `systemctl status dokploy-backup` and `sudo ls -lhR /var/backup/dokploy`
-- **Not included:** the data volumes of your apps, and Hermes.
-- **Still on the same disk:** copy the backups elsewhere, and keep `dokploy-encryption-key` in your password manager. The backups contain secrets, so encrypt any copy.
-
-Test a backup in a throwaway database. This doesn't touch the real one:
-```bash
-sudo docker run -d --name restore-test -e POSTGRES_USER=dokploy -e POSTGRES_PASSWORD=test postgres:16
-sleep 10
-sudo sh -c 'docker exec -i restore-test pg_restore -U dokploy -d dokploy --exit-on-error < "$(ls -d /var/backup/dokploy/????-??-?? | tail -1)/dokploy.dump"'
-sudo docker exec restore-test psql -U dokploy -d dokploy -c 'select name from compose'  # lists your Compose apps
-sudo docker rm -fv restore-test
-```
-
-To restore on a new PC (not tested yet):
-1. Before the first rebuild, unpack the files, so the old secrets are used: `sudo tar -C /var/lib -xzf files.tar.gz`
-2. Rebuild and wait until the panel opens. Don't create an account.
-3. Load the database while Dokploy is stopped:
-```bash
-sudo docker service scale dokploy_dokploy=0
-sudo sh -c 'docker exec -i $(docker ps -q -f label=com.docker.swarm.service.name=dokploy_postgres) pg_restore -U dokploy -d dokploy --clean --if-exists' < dokploy.dump
-sudo docker service scale dokploy_dokploy=1
-```
-4. Deploy each app again.
+7. Reboot test → everything returns.
 
 ## Risks to know about
 - **The compose file is powerful.** It can mount folders from your PC, so a bad one could take over the machine. A green push to `main` deploys it without asking, so Hermes must show you changes to `docker-compose.yml`, `ci.sh`, `flake.nix` or a Dockerfile before pushing them.
@@ -180,12 +155,12 @@ sudo docker service scale dokploy_dokploy=1
 - **Dokploy doesn't list NixOS as a tested system**, and the module is a community project. If it causes trouble, run Dokploy in a Debian VM; 32 GB RAM leaves room for one.
 - **The panel (port 3000) bypasses the NixOS firewall**, so your home network can reach it. Use a strong password and never forward that port.
 - **Rollback:** on beta, `git revert` the commit and push. That doesn't undo database changes.
-- **Only Dokploy is backed up**, and on the same disk (see Dokploy backups). Copy that somewhere else, and back up `/var/lib/hermes` and app volumes yourself. Never change the encryption key.
+- **Nothing is backed up.** If the disk fails, you lose Dokploy's settings, app data and Hermes' files. Code pushed to GitHub is safe. Never change or delete `dokploy-encryption-key`, because Dokploy's saved data can't be read without it.
 - **The agent can edit `ci.sh`**, so it could weaken its own tests. This is another reason the rules make Hermes show you changes to it.
 - **Update the flake monthly.** GitHub [stops sending jobs to runners over 63 days behind](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).
 
 ## Status
 - **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, `software/cloudflared.nix`, the flake input and `templates/homelab-app`.
-- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app publicly through the tunnel, and the runner passes CI jobs. The secrets and backup scripts work in temporary folders with a fake Docker.
-- **Not tested:** a real beta deploy through GitHub, a real backup and restore, Hermes and the `internal` network. The build order above covers these.
+- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app publicly through the tunnel, and a push to `main` passes CI and reaches beta.
+- **Not tested:** Hermes and the `internal` network. The build order above covers these.
 - **Not built:** production releases.

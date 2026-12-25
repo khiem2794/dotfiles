@@ -53,7 +53,10 @@
       mkNixOSConfiguration = host:
         nixpkgs.lib.nixosSystem {
           system = host.arch;
-          specialArgs = { inherit host nix-dokploy; };
+          specialArgs = {
+            inherit host nix-dokploy;
+            pkgsUnstable = pkgsUnstable host.arch;
+          };
           modules = [
             ./host/configuration.nix
             home-manager.nixosModules.home-manager
