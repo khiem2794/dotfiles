@@ -39,18 +39,13 @@
    - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. In `host/configuration.nix`, change `{ ... }:` to `{ lib, ... }:` and add `services.getty.autologinUser = lib.mkForce null;`.
 3. In the BIOS, set it to power on when electricity returns.
 4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and add `"homelab"` to `system` there.
-5. Create the secret files as root (`sudo -i`). Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
+5. Save the two tokens. For the tunnel, first create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels). Until a token exists, its service just keeps retrying.
 ```bash
-umask 077; mkdir -p /var/lib/homelab; cd /var/lib/homelab
-for f in dokploy-db-password dokploy-auth-secret dokploy-encryption-key; do
-  [ -e $f ] || head -c 32 /dev/urandom | sha256sum | head -c 64 > $f
-done
-read -rsp "Runner token: " t; printf %s "$t" > runner-token
+sudo mkdir -p -m 700 /var/lib/homelab
+sudo bash -c 'umask 077; read -rsp "Runner token: " t; printf %s "$t" > /var/lib/homelab/runner-token'
+sudo bash -c 'umask 077; read -rsp "Tunnel token: " t; printf %s "$t" > /var/lib/homelab/cloudflared-token'
 ```
-   For the tunnel, create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels) and save its token. Until then the `cloudflared` service just keeps retrying.
-```bash
-umask 077; read -rsp "Tunnel token: " t; printf %s "$t" > /var/lib/homelab/cloudflared-token
-```
+   Dokploy's own secrets are created on the first start. If one goes missing later, Dokploy refuses to start instead of making a new one, because a new encryption key makes its saved data unreadable. Restore the file from a backup.
 6. Rebuild and log in to Tailscale. The Dokploy panel is then at `http://<hostname>:3000`. Create the admin account straight away, because the first visitor gets it.
 ```bash
 sudo nixos-rebuild switch --flake path:.#<hostname>
@@ -108,6 +103,7 @@ You choose this per service, so one monorepo can have a public web UI and a priv
 - **Public:** give the service a domain in Dokploy with HTTPS off, because Cloudflare provides it. Then add that exact hostname to the Cloudflare Tunnel, pointing to `http://localhost:80`. Delete any existing DNS record for that name first.
 - **Use single-level names** such as `beta-app.example.com`. Cloudflare's free certificate doesn't cover `beta.app.example.com`.
 - **Don't use a wildcard (`*.example.com`) in the tunnel.** Listing each hostname means nothing becomes public by accident.
+- **If a hostname doesn't resolve**, check its DNS record in Cloudflare. It should be a proxied `CNAME` to `<tunnel-id>.cfargotunnel.com`. Devices can remember a missing name for up to 30 minutes.
 - **Private to its own repo:** no domain and no ports. Nothing else to do.
 - **Private but shared with other apps:** create one Docker network in Dokploy called `internal`. In each app's Networks section, attach it only to the shared service and the services that call it.
 - **Give shared services unique names**, such as `billing-api` instead of `api`. If two apps on one network both have an `api`, [Docker may send the request to the wrong one](https://docs.dokploy.com/docs/core/docker-compose/utilities).
@@ -150,18 +146,46 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 6. Full loop → you ask for a change in chat and it appears on beta.
 7. Reboot and restore tests → everything returns, and a backup restores.
 
+## Dokploy backups
+`dokploy-backup` runs every night at 03:00, or at the next boot if the PC was off. It saves Dokploy's database, `/var/lib/dokploy` and `/var/lib/homelab` to `/var/backup/dokploy/<date>`, and deletes backups older than 14 days.
+
+- **Run one now:** `sudo systemctl start dokploy-backup`
+- **Check the last one:** `systemctl status dokploy-backup` and `sudo ls -lhR /var/backup/dokploy`
+- **Not included:** the data volumes of your apps, and Hermes.
+- **Still on the same disk:** copy the backups elsewhere, and keep `dokploy-encryption-key` in your password manager. The backups contain secrets, so encrypt any copy.
+
+Test a backup in a throwaway database. This doesn't touch the real one:
+```bash
+sudo docker run -d --name restore-test -e POSTGRES_USER=dokploy -e POSTGRES_PASSWORD=test postgres:16
+sleep 10
+sudo sh -c 'docker exec -i restore-test pg_restore -U dokploy -d dokploy --exit-on-error < "$(ls -d /var/backup/dokploy/????-??-?? | tail -1)/dokploy.dump"'
+sudo docker exec restore-test psql -U dokploy -d dokploy -c 'select name from compose'  # lists your Compose apps
+sudo docker rm -fv restore-test
+```
+
+To restore on a new PC (not tested yet):
+1. Before the first rebuild, unpack the files, so the old secrets are used: `sudo tar -C /var/lib -xzf files.tar.gz`
+2. Rebuild and wait until the panel opens. Don't create an account.
+3. Load the database while Dokploy is stopped:
+```bash
+sudo docker service scale dokploy_dokploy=0
+sudo sh -c 'docker exec -i $(docker ps -q -f label=com.docker.swarm.service.name=dokploy_postgres) pg_restore -U dokploy -d dokploy --clean --if-exists' < dokploy.dump
+sudo docker service scale dokploy_dokploy=1
+```
+4. Deploy each app again.
+
 ## Risks to know about
 - **The compose file is powerful.** It can mount folders from your PC, so a bad one could take over the machine. A green push to `main` deploys it without asking, so Hermes must show you changes to `docker-compose.yml`, `ci.sh`, `flake.nix` or a Dockerfile before pushing them.
 - **That approval is a rule, not a lock.** Hermes can technically push those files without asking.
 - **Dokploy doesn't list NixOS as a tested system**, and the module is a community project. If it causes trouble, run Dokploy in a Debian VM; 32 GB RAM leaves room for one.
 - **The panel (port 3000) bypasses the NixOS firewall**, so your home network can reach it. Use a strong password and never forward that port.
 - **Rollback:** on beta, `git revert` the commit and push. That doesn't undo database changes.
-- **Back up** Dokploy's database, `/var/lib/dokploy`, `/var/lib/homelab`, `/var/lib/hermes` and app volumes. The database holds all your projects and settings, and lives in the Docker volume `dokploy_dokploy-postgres-database`, not in `/var/lib/dokploy`. Never change the encryption key.
+- **Only Dokploy is backed up**, and on the same disk (see Dokploy backups). Copy that somewhere else, and back up `/var/lib/hermes` and app volumes yourself. Never change the encryption key.
 - **The agent can edit `ci.sh`**, so it could weaken its own tests. This is another reason the rules make Hermes show you changes to it.
 - **Update the flake monthly.** GitHub [stops sending jobs to runners over 63 days behind](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).
 
 ## Status
-- **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, the flake input and `templates/homelab-app`.
-- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app over Tailscale, and the runner registers with GitHub.
-- **Not tested:** a real beta deploy through GitHub, Hermes, the Cloudflare Tunnel and the `internal` network. The build order above covers these.
+- **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, `software/cloudflared.nix`, the flake input and `templates/homelab-app`.
+- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app publicly through the tunnel, and the runner passes CI jobs. The secrets and backup scripts work in temporary folders with a fake Docker.
+- **Not tested:** a real beta deploy through GitHub, a real backup and restore, Hermes and the `internal` network. The build order above covers these.
 - **Not built:** production releases.
