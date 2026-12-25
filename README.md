@@ -16,7 +16,7 @@
       configuration.nix, hardware-configuration.nix  # NixOS only
       system/          # tracked NixOS modules: base, desktop, homelab
     category/          # base (shared home-manager setup) and groups of software: desktop, development, server
-    software/          # one file per app: package + config link (dokploy.nix is a NixOS module)
+    software/          # one file per app: package + config link (dokploy.nix and cloudflared.nix are NixOS modules)
     config/            # raw app configs
     docs/              # homelab plan and setup
     templates/         # starting point for repos hosted on the homelab

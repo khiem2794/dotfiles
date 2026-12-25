@@ -3,7 +3,7 @@
 let
   secrets = "/var/lib/homelab";
 in {
-  imports = [ ../../software/dokploy.nix ];
+  imports = [ ../../software/dokploy.nix ../../software/cloudflared.nix ];
 
   services.openssh.enable = true;
   services.openssh.settings.PasswordAuthentication = true;

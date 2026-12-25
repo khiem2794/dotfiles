@@ -1,9 +1,15 @@
+# Tests every branch, then deploys main to beta (Dokploy on the homelab).
+# Beta needs the repo variable DOKPLOY_COMPOSE_ID and the secret DOKPLOY_API_KEY; without the variable it is skipped.
+# Optional repo variable: HEALTH_URL.
 name: ci
 on:
   push:
-    branches-ignore: [production]
+    branches: ['**']
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   ci:
     runs-on: self-hosted
@@ -11,3 +17,49 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: nix develop -c ./ci.sh
+
+  beta:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && vars.DOKPLOY_COMPOSE_ID != ''
+    runs-on: self-hosted
+    timeout-minutes: 30
+    concurrency: beta
+    steps:
+      - name: Deploy with Dokploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOKPLOY_URL: http://127.0.0.1:3000/api
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          COMPOSE_ID: ${{ vars.DOKPLOY_COMPOSE_ID }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
+        run: |
+          # Dokploy deploys the tip of main, which may be newer than this commit and not tested yet
+          tip=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.sha" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/main")
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::warning::Not deployed: main moved on to $tip, whose own run deploys it"
+            exit 0
+          fi
+
+          api() { curl -fsS -H "x-api-key: $DOKPLOY_API_KEY" -H "Content-Type: application/json" "$@"; }
+          latest() { api "$DOKPLOY_URL/deployment.allByCompose?composeId=$COMPOSE_ID" | jq -r ".[0].$1 // empty"; }
+
+          previous=$(latest deploymentId)
+          api -o /dev/null "$DOKPLOY_URL/compose.deploy" -d "$(jq -n --arg id "$COMPOSE_ID" '{composeId: $id}')"
+
+          while sleep 5; do
+            [ "$(latest deploymentId)" != "$previous" ] || continue
+            case "$(latest status)" in
+              error | cancelled) echo "::error::Dokploy deploy failed, see its Deployments tab"; exit 1 ;;
+              done) ;;
+              *) continue ;;
+            esac
+            # Dokploy records the commit just after it sets the status
+            commit=$(latest description)
+            [ -n "$commit" ] || continue
+            commit=${commit#Commit: }
+            [[ "$GITHUB_SHA" == "$commit"* ]] && break
+            echo "::error::Dokploy deployed $commit instead of $GITHUB_SHA"; exit 1
+          done
+
+          [ -z "$HEALTH_URL" ] || curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "$HEALTH_URL"

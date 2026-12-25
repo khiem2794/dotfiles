@@ -1,17 +1,16 @@
-# Homelab: you talk to Hermes, Claude Code writes, GitHub tests, Dokploy hosts
+# Homelab: you talk to Hermes, Claude Code writes, GitHub tests, Dokploy hosts beta
 
-**Your setup:** a brand new PC with NixOS, 32 GB RAM and 1 TB disk, which is plenty. Your "yes" in chat is enough to deploy. Some apps are public through your Cloudflare domain; others are private and used only by your other apps. The Dokploy panel stays private on Tailscale.
+**Your setup:** a brand new PC with NixOS, 32 GB RAM and 1 TB disk, which is plenty. It hosts **beta**; production lives elsewhere (AWS, Vercel or similar). Some apps are public through your Cloudflare domain; others are private and used only by your other apps. The Dokploy panel stays private on Tailscale.
 
 ## The flow
 1. You message Hermes: "add login to myapp".
 2. Hermes runs Claude Code in that repo, checks the result, then commits and pushes to `main`.
 3. The GitHub runner on your PC runs the tests. The result shows on the commit in GitHub.
-4. Hermes reports back: "abc123 is green, deploy?"
-5. You say yes. Hermes moves the `production` branch to that exact commit.
-6. That push starts `deploy.yml` on your runner. It checks the commit passed CI, then tells Dokploy to deploy.
-7. The workflow waits for Dokploy, confirms it deployed that exact commit, then checks the app's health URL. GitHub shows whether the deploy worked.
+4. If they pass on `main`, the `beta` job in `ci.yml` tells Dokploy to deploy. It confirms that exact commit went live, then checks the health URL if you set one.
+5. Hermes reports back: "abc123 is green and on beta".
+6. You try it on beta. When you are happy, you release that commit to production yourself (see Production below).
 
-**Why a `production` branch:** Dokploy's documented API deploys a configured branch, not a chosen commit. The branch pins exactly what you approved.
+**Dokploy deploys the tip of `main`**, not a chosen commit. If `main` has moved on by the time the `beta` job starts, the job skips the deploy and leaves it to the newer commit's own run.
 
 ## Software
 - **Tailscale**: private access to the PC and the Dokploy panel.
@@ -19,7 +18,7 @@
 - **GitHub Actions runner**: `services.github-runners` in NixOS.
 - **Hermes**: official Docker image, using an open model through OpenRouter.
 - **Claude Code and `gh`**: installed inside the Hermes container, in its persistent home (`/opt/data/home`).
-- **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as an app inside Dokploy.
+- **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`software/cloudflared.nix`), so it doesn't depend on Dokploy.
 
 ## Dotfiles changes
 - `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`.
@@ -30,6 +29,7 @@
 - `software/dokploy.nix` (new), imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
+- `software/cloudflared.nix` (new), also a NixOS module imported by `host/system/homelab.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
 - Secrets live in `/var/lib/`, never in git or Nix files.
 
 ## First setup on the new PC
@@ -46,6 +46,10 @@ for f in dokploy-db-password dokploy-auth-secret dokploy-encryption-key; do
   [ -e $f ] || head -c 32 /dev/urandom | sha256sum | head -c 64 > $f
 done
 read -rsp "Runner token: " t; printf %s "$t" > runner-token
+```
+   For the tunnel, create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels) and save its token. Until then the `cloudflared` service just keeps retrying.
+```bash
+umask 077; read -rsp "Tunnel token: " t; printf %s "$t" > /var/lib/homelab/cloudflared-token
 ```
 6. Rebuild and log in to Tailscale. The Dokploy panel is then at `http://<hostname>:3000`. Create the admin account straight away, because the first visitor gets it.
 ```bash
@@ -76,7 +80,7 @@ git config --global user.email hermes@localhost
 ```
 
 - Hermes has a [built-in Claude Code skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code) that runs `claude -p "<task>"` in the project folder.
-- **Split the jobs:** Claude Code edits code. Hermes commits, pushes, reads CI and asks you about deploys.
+- **Split the jobs:** Claude Code edits code. Hermes commits, pushes, reads CI and asks you before pushing risky files (see Risks).
 - `claude -p` denies anything that needs approval, so Hermes must pass the allowed tools, such as `Read,Edit,Write`.
 - **Sign-in:** the Claude Code login is saved in the persistent home. It does expire, so check it with `claude auth status --text`.
 - **Don't let Claude Code see an `ANTHROPIC_API_KEY`**, and don't use `--bare`. With `claude -p`, a key always overrides your subscription and gets billed; `--bare` ignores subscription logins.
@@ -101,12 +105,15 @@ git config --global user.email hermes@localhost
 ## Public and private services
 You choose this per service, so one monorepo can have a public web UI and a private API.
 
-- **Public:** give the service a domain in Dokploy, then add that exact hostname to the Cloudflare Tunnel, pointing to `http://dokploy-traefik:80`.
+- **Public:** give the service a domain in Dokploy with HTTPS off, because Cloudflare provides it. Then add that exact hostname to the Cloudflare Tunnel, pointing to `http://localhost:80`. Delete any existing DNS record for that name first.
+- **Use single-level names** such as `beta-app.example.com`. Cloudflare's free certificate doesn't cover `beta.app.example.com`.
 - **Don't use a wildcard (`*.example.com`) in the tunnel.** Listing each hostname means nothing becomes public by accident.
 - **Private to its own repo:** no domain and no ports. Nothing else to do.
-- **Private but shared with other apps:** create one Docker network in Dokploy called `internal`. Attach only the shared service and the apps that call it.
+- **Private but shared with other apps:** create one Docker network in Dokploy called `internal`. In each app's Networks section, attach it only to the shared service and the services that call it.
 - **Give shared services unique names**, such as `billing-api` instead of `api`. If two apps on one network both have an `api`, [Docker may send the request to the wrong one](https://docs.dokploy.com/docs/core/docker-compose/utilities).
-- **Turn on Isolated Deployments for every app.** Otherwise Dokploy's default shared network lets every app reach every other one.
+- **Leave Isolated Deployments off.** Dokploy has deprecated it. In a Compose app, only services with a domain join the shared `dokploy-network`; the rest stay private to their app.
+- **Services with a domain can reach each other across apps**, so give them unique names too if others call them by name.
+- **Don't use "Detach from dokploy-network" on a service its own app calls.** It also removes the service from the app's private network.
 - **Still require a token between apps.** A hacked public app on `internal` can reach every service there.
 - **Opening a private app yourself (optional):** give it a Dokploy domain, and point that name's DNS at the PC's Tailscale IP with Cloudflare's proxy off. Devices on your home network could also reach it.
 
@@ -114,38 +121,47 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 
 ## GitHub setup
 - Use a free organization, so one runner serves all your private repos.
-- **Hermes token:** contents and pull requests, write; actions, read. No workflows permission, so it can't change `ci.yml` or `deploy.yml`.
+- **Hermes token:** contents and pull requests, write; actions, read. No workflows permission, so it can't change `ci.yml`, and read-only actions means it can't start a production release.
 - **Runner token:** organization self-hosted runners, write.
 - **Dokploy API key:** save it as a secret in each repo, because [free organizations can't share secrets with private repos](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Never give it to Hermes; I found no documented way to limit it to deploys.
-- **Template repo:** push the contents of `templates/homelab-app` to a private repo named `app-template`, then tick "Template repository" in its settings. It holds a small working web + API app, both workflows and the agent rules.
+- **Dokploy access to the repos:** open the panel by its Tailscale address, then Settings → Git → GitHub. Turn on Organization, create the app, then click its Install icon. GitHub can't send webhooks to a Tailscale address, which is fine because `ci.yml` starts the deploys.
+- **Template repo:** push the contents of `templates/homelab-app`, including the hidden `.github` folder, to a private repo named `app-template`, then tick "Template repository" in its settings. It holds a small working web + API app, the workflow and the agent rules.
 
 ## Adding a new project
 1. Create the repo from the template.
-2. In Dokploy, create a Compose app that tracks `production`. Turn Auto Deploy off and Isolated Deployments on.
+2. In Dokploy, create a Compose app that tracks `main`, and turn Auto Deploy off. When adding a domain, use the Fetch button to load the service names.
 3. Public services: add the domain in Dokploy and the hostname in Cloudflare. Shared private services: attach `internal`.
-4. Add repo secrets `DOKPLOY_API_KEY` and `DOKPLOY_COMPOSE_ID`. If the app is public, also add the variable `HEALTH_URL`, such as `https://app.example.com/api/healthz`.
+4. In the repo, add the secret `DOKPLOY_API_KEY` and the variable `DOKPLOY_COMPOSE_ID`. Until the variable exists, the `beta` job is skipped. To check the app after each deploy, also add the variable `HEALTH_URL`, such as `https://app.example.com/api/healthz`.
 5. Tell Hermes what to build.
+
+## Production (not built yet)
+- **Release by hand:** a `deploy-prod.yml` started with GitHub's "Run workflow" button on a tag. A tag alone must not deploy, because Hermes' token can push tags.
+- **Run it on GitHub's runners**, so releases work when the homelab is down and production credentials never touch this PC.
+- **Ship what beta tested:** build container images once in CI and run the same ones in both places. Vercel builds its own, so there use the same commit.
+- **Keep beta separate:** its own database, secrets and API keys, and no production data.
+- **AWS:** log in with GitHub's OIDC instead of storing keys.
 
 ## Build order
 1. Tailscale and Dokploy → the panel opens from your phone over Tailscale.
 2. Deploy a sample two-service monorepo by hand → both services respond.
-3. Cloudflare Tunnel and the `internal` network → the public service opens from mobile data, the private one doesn't, and a second app can still call the private one. This also proves that Isolated Deployments and `internal` work together, which the docs don't spell out.
-4. Runner, `ci.yml` and `deploy.yml` → pushing to `production` deploys, and a red commit is refused.
+3. Cloudflare Tunnel and the `internal` network → the public service opens from mobile data, the private one doesn't, and a second app can still call the private one.
+4. Runner and `ci.yml` → a green push to `main` reaches beta, and a red one doesn't.
 5. Hermes with Claude Code → a chat message ends in a green commit.
-6. Full loop → you say yes in chat and the change goes live.
+6. Full loop → you ask for a change in chat and it appears on beta.
 7. Reboot and restore tests → everything returns, and a backup restores.
 
 ## Risks to know about
-- **The compose file is powerful.** It can mount folders from your PC, so a bad one could take over the machine. Hermes should show you every change to `docker-compose.yml` or a Dockerfile when it asks to deploy.
-- **Your "yes" is a rule, not a lock**, as you've chosen. Hermes can technically push to `production` itself. CI must still pass, and `deploy.yml` can require your PR approval later if an app becomes important.
+- **The compose file is powerful.** It can mount folders from your PC, so a bad one could take over the machine. A green push to `main` deploys it without asking, so Hermes must show you changes to `docker-compose.yml`, `ci.sh`, `flake.nix` or a Dockerfile before pushing them.
+- **That approval is a rule, not a lock.** Hermes can technically push those files without asking.
 - **Dokploy doesn't list NixOS as a tested system**, and the module is a community project. If it causes trouble, run Dokploy in a Debian VM; 32 GB RAM leaves room for one.
 - **The panel (port 3000) bypasses the NixOS firewall**, so your home network can reach it. Use a strong password and never forward that port.
-- **Rollback:** Dokploy only documents it for Applications. For Compose, move `production` back to an earlier green commit. That doesn't undo database changes.
+- **Rollback:** on beta, `git revert` the commit and push. That doesn't undo database changes.
 - **Back up** Dokploy's database, `/var/lib/dokploy`, `/var/lib/homelab`, `/var/lib/hermes` and app volumes. The database holds all your projects and settings, and lives in the Docker volume `dokploy_dokploy-postgres-database`, not in `/var/lib/dokploy`. Never change the encryption key.
-- **The agent can edit `ci.sh`**, so it could weaken its own tests. The rules make Hermes show you changes to that file too.
+- **The agent can edit `ci.sh`**, so it could weaken its own tests. This is another reason the rules make Hermes show you changes to it.
 - **Update the flake monthly.** GitHub [stops sending jobs to runners over 63 days behind](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).
 
 ## Status
 - **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, the flake input and `templates/homelab-app`.
-- **Tested:** the config evaluates, and the deploy workflow handles success, red CI, failed builds, a wrong commit and an unhealthy app against a fake GitHub and Dokploy.
-- **Not tested:** anything on the real PC, including Dokploy starting on NixOS, the runner, Hermes and the networking. The build order above covers these.
+- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app over Tailscale, and the runner registers with GitHub.
+- **Not tested:** a real beta deploy through GitHub, Hermes, the Cloudflare Tunnel and the `internal` network. The build order above covers these.
+- **Not built:** production releases.
