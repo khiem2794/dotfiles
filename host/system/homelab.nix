@@ -7,10 +7,6 @@ in {
 
   services.openssh.enable = true;
   services.openssh.settings.PasswordAuthentication = true;
-  services.tailscale = {
-    enable = true;
-    extraSetFlags = [ "--ssh" ];
-  };
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = false;

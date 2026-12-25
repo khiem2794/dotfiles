@@ -6,6 +6,10 @@
   networking.hostName = host.hostname;
   networking.networkmanager.enable = true;
   networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = [ "--ssh" ];
+  };
 
   users.users.${host.user} = {
     isNormalUser = true;
