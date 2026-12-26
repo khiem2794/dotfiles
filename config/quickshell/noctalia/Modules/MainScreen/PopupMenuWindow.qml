@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
-import qs.Services.Compositor
 import qs.Services.UI
 import qs.Widgets
 
@@ -32,10 +31,7 @@ PanelWindow {
   visible: false
   color: "transparent"
 
-  // Use Top layer for proper event handling, but on labwc use Bottom
-  // to avoid stealing input from popups while still catching outside clicks.
-  // However, when a dialog is open, always use Top so dialogs appear above apps.
-  WlrLayershell.layer: (CompositorService.isLabwc && !hasDialog) ? WlrLayer.Bottom : WlrLayer.Top
+  WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: hasDialog ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   WlrLayershell.namespace: "noctalia-" + windowType + "-" + (screen?.name || "unknown")
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
@@ -45,7 +41,7 @@ PanelWindow {
 
   NHyprlandFocusGrab {
     windows: PanelService.hyprlandFocusWindows
-    wanted: CompositorService.isHyprland && root.visible && root.hasDialog
+    wanted: root.visible && root.hasDialog
   }
 
   // Register with PanelService so widgets can find this window

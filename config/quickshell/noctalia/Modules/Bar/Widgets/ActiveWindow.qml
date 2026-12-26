@@ -144,22 +144,20 @@ Item {
         }
       }
 
-      if (CompositorService.isHyprland) {
-        // Fallback to ToplevelManager
-        if (ToplevelManager && ToplevelManager.activeToplevel) {
-          try {
-            const activeToplevel = ToplevelManager.activeToplevel;
-            if (activeToplevel.appId) {
-              const idValue2 = activeToplevel.appId;
-              const normalizedId2 = (typeof idValue2 === 'string') ? idValue2 : String(idValue2);
-              const iconResult2 = ThemeIcons.iconForAppId(normalizedId2.toLowerCase());
-              if (iconResult2 && iconResult2 !== "") {
-                return iconResult2;
-              }
+      // Fallback to ToplevelManager
+      if (ToplevelManager && ToplevelManager.activeToplevel) {
+        try {
+          const activeToplevel = ToplevelManager.activeToplevel;
+          if (activeToplevel.appId) {
+            const idValue2 = activeToplevel.appId;
+            const normalizedId2 = (typeof idValue2 === 'string') ? idValue2 : String(idValue2);
+            const iconResult2 = ThemeIcons.iconForAppId(normalizedId2.toLowerCase());
+            if (iconResult2 && iconResult2 !== "") {
+              return iconResult2;
             }
-          } catch (fallbackError) {
-            Logger.w("ActiveWindow", "Error getting icon from ToplevelManager:", fallbackError);
           }
+        } catch (fallbackError) {
+          Logger.w("ActiveWindow", "Error getting icon from ToplevelManager:", fallbackError);
         }
       }
 

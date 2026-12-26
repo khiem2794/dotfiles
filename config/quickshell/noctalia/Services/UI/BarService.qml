@@ -3,24 +3,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.Commons
-import qs.Services.Compositor
 import qs.Services.UI
 
 Singleton {
   id: root
 
   property bool isVisible: true
-
-  // Computed visibility that factors in compositor overview state
-  readonly property bool effectivelyVisible: {
-    if (!isVisible) {
-      return false;
-    }
-    if (Settings.data.bar.hideOnOverview && CompositorService.overviewActive) {
-      return false;
-    }
-    return true;
-  }
 
   property var readyBars: ({})
 

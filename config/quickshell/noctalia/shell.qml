@@ -118,7 +118,6 @@ ShellRoot {
         delayedInitTimer.running = true;
       }
 
-      Overview {}
       Background {}
       DesktopWidgets {}
       AllScreens {}
@@ -161,7 +160,7 @@ ShellRoot {
   }
 
   // ---------------------------------------------
-  // Delayed initialization and changelog
+  // Delayed initialization
   // ---------------------------------------------
   Timer {
     id: delayedInitTimer
@@ -169,9 +168,6 @@ ShellRoot {
     interval: 1500
     onTriggered: {
       FontService.init();
-      UpdateService.init();
-      TelemetryService.init();
-      UpdateService.showLatestChangelog();
     }
   }
 }

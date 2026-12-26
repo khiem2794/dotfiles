@@ -346,25 +346,6 @@
       "signal-text-very-poor": "Signal: Very poor"
     }
   },
-  "changelog": {
-    "error": {
-      "fetch-failed": "Unable to load changelog data. Please try again later.",
-      "rate-limit": "GitHub rate limit exceeded. Please try again in a few minutes."
-    },
-    "panel": {
-      "buttons-discord": "Join our Discord",
-      "buttons-dismiss": "OK",
-      "buttons-feedback": "Give feedback",
-      "empty": "Release notes are not available yet.",
-      "highlight-title": "Highlights",
-      "released": "Released on {date}",
-      "subtitle-fresh": "Thanks for installing Noctalia! Here is what’s included in this build.",
-      "subtitle-updated": "Updated from {previousVersion}",
-      "title": "What's new in {version}",
-      "version": "Version {version}",
-      "version-new-user": "Fresh install"
-    }
-  },
   "common": {
     "actions": "Actions",
     "add": "Add",
@@ -689,52 +670,6 @@
     }
   },
   "panels": {
-    "about": {
-      "become-supporter": "Become a supporter",
-      "changelog": "View changelog",
-      "contributors-description": "Shout-out to our {count} <b>awesome</b> contributor!",
-      "contributors-description-plural": "Shout-out to our {count} <b>awesome</b> contributors!",
-      "copy-info": "Copy info",
-      "debug-disabled": "Debug mode disabled",
-      "debug-enabled": "Debug mode enabled",
-      "info-copied": "Info copied to clipboard",
-      "noctalia-desc": "A sleek and minimal desktop shell thoughtfully crafted for Wayland, built with Quickshell.",
-      "noctalia-git-commit": "Git commit:",
-      "noctalia-installed-version": "Installed version:",
-      "noctalia-latest-version": "Latest version:",
-      "noctalia-title": "Noctalia shell",
-      "privacy-policy": "Privacy policy",
-      "support": "Support us",
-      "supporter-badge": "Supporter",
-      "supporters-desc": "A huge thank you to our amazing supporter!",
-      "supporters-desc-plural": "A huge thank you to our <b>{count} amazing</b> supporters!",
-      "supporters-loading": "Loading supporters...",
-      "system-cpu": "CPU:",
-      "system-disk": "Disk:",
-      "system-gpu": "GPU:",
-      "system-host": "Host:",
-      "system-install-hint": "Install fastfetch to view system information",
-      "system-kernel": "Kernel:",
-      "system-loading": "Loading system info...",
-      "system-memory": "Memory:",
-      "system-monitor": "Monitor:",
-      "system-not-installed": "fastfetch is not installed",
-      "system-os": "OS:",
-      "system-packages": "Packages:",
-      "system-product": "Product:",
-      "system-title": "System Information",
-      "system-uptime": "Uptime:",
-      "system-wm": "WM:",
-      "telemetry-data-copied": "Telemetry data copied to clipboard",
-      "telemetry-desc": "Help improve Noctalia by sharing anonymous system info (screen resolution, compositor, distro). Sent once at startup, no tracking, data auto-deleted after 30 days.",
-      "telemetry-enabled": "Send anonymous system information",
-      "telemetry-show-data": "View data",
-      "telemetry-title": "Privacy",
-      "title": "About",
-      "up-to-date": "You're up to date!",
-      "update-available": "Update available",
-      "view-commit": "View commit on GitHub"
-    },
     "audio": {
       "devices-desc": "Configure available audio input and output devices.",
       "devices-input-device-description": "Select the desired audio input device.",
@@ -800,8 +735,6 @@
       "appearance-frame-settings-description": "Adjust frame thickness and inner corner radius",
       "appearance-frame-settings-label": "Frame Settings",
       "appearance-frame-thickness": "Thickness",
-      "appearance-hide-on-overview-description": "Hide the bar and close panels when the compositor overview is active.",
-      "appearance-hide-on-overview-label": "Hide bar on overview",
       "appearance-margins-description": "Adjust the margins around the floating bar.",
       "appearance-margins-horizontal": "Horizontal",
       "appearance-margins-label": "Margins",
@@ -1104,10 +1037,6 @@
       "keybinds-title": "Navigation keybinds",
       "keybinds-up": "Move up",
       "language-desc": "Choose your preferred language for the application.",
-      "language-select-auto-detect": "Automatic",
-      "language-select-description": "Select the language used in the application's interface.",
-      "language-select-label": "Application language",
-      "launch-setup-wizard": "Setup wizard",
       "profile-desc": "Edit your user details and avatar.",
       "profile-picture-description": "Your profile picture that appears throughout the interface.",
       "profile-picture-label": "Profile picture",
@@ -1586,8 +1515,6 @@
       "settings-desc": "Control how wallpapers are managed and displayed.",
       "settings-enable-management-description": "Manage wallpapers with Noctalia. Uncheck if you prefer using another application.",
       "settings-enable-management-label": "Enable wallpaper management",
-      "settings-enable-overview-description": "Applies a blurred and dimmed wallpaper to the overview screen.",
-      "settings-enable-overview-label": "Enable overview wallpaper",
       "settings-folder-description": "Path to your main wallpaper folder.",
       "settings-folder-label": "Wallpaper folder",
       "settings-hide-wallpaper-filenames-tooltip-hide": "Hide filenames",
@@ -1595,10 +1522,6 @@
       "settings-monitor-specific-description": "Set a different wallpaper folder for each monitor.",
       "settings-monitor-specific-label": "Monitor-specific directories",
       "settings-monitor-specific-tooltip": "Monitor wallpaper folder",
-      "settings-overview-blur-strength-description": "Applies the blur strength to the overview.",
-      "settings-overview-blur-strength-label": "Overview blur strength",
-      "settings-overview-tint-description": "Applies the tint strength to the overview.",
-      "settings-overview-tint-label": "Overview tint strength",
       "settings-recursive-search-description": "Also search for wallpapers in subfolders of the wallpaper directory.",
       "settings-recursive-search-label": "Search subfolders",
       "settings-select-monitor-folder": "Select monitor wallpaper folder",
@@ -1654,36 +1577,9 @@
     "title": "Session Menu"
   },
   "setup": {
-    "all-done": "All Done!",
-    "appearance": {
-      "subheader": "Choose Dark Mode and color sources (wallpaper or predefined)."
-    },
-    "customize": {
-      "header": "Customize your experience",
-      "subheader": "Adjust bar position, density, scaling and more."
-    },
-    "skip-setup": "Skip Setup",
-    "telemetry-wizard-done": "Got it!",
-    "telemetry-wizard-note": "You're in control — enable or disable this anytime in settings",
-    "telemetry-wizard-subtitle": "We've added anonymous analytics to help improve Noctalia",
-    "telemetry-wizard-title": "Privacy Update",
     "wallpaper": {
-      "choose-dir": "Choose a directory containing your wallpaper images",
-      "dir-browse": "Browse for wallpaper folder",
-      "dir-description": "Choose the folder containing your wallpapers.",
-      "dir-label": "Wallpaper directory",
-      "dir-select-title": "Select wallpaper folder",
-      "header": "Choose your wallpaper",
-      "no-dir": "No wallpaper directory selected",
-      "no-valid": "No valid image files found in: {dir}",
-      "none-in-dir": "No wallpapers found in directory",
-      "preview-error": "Failed to load image",
-      "select-prompt": "Select a wallpaper below",
-      "subheader": "Set the mood with a beautiful background."
-    },
-    "welcome-note": "Just a few basics to get you started — full options are in the settings",
-    "welcome-subtitle": "Let's make your desktop uniquely yours",
-    "welcome-title": "Welcome to Noctalia!"
+      "dir-select-title": "Select wallpaper folder"
+    }
   },
   "system": {
     "cpu-temperature": "{temp}°C",

@@ -14,7 +14,6 @@ import qs.Modules.Panels.Audio
 import qs.Modules.Panels.Battery
 import qs.Modules.Panels.Bluetooth
 import qs.Modules.Panels.Brightness
-import qs.Modules.Panels.Changelog
 import qs.Modules.Panels.Clock
 import qs.Modules.Panels.ControlCenter
 import qs.Modules.Panels.Dock
@@ -28,7 +27,6 @@ import qs.Modules.Panels.Settings
 import qs.Modules.Panels.SystemStats
 import qs.Modules.Panels.Tray
 import qs.Modules.Panels.Wallpaper
-import qs.Services.Compositor
 import qs.Services.UI
 import qs.Widgets
 
@@ -57,10 +55,7 @@ PanelWindow {
     if (root.isPanelOpen) {
       // HyprlandFocusGrab promotes OnDemand focus while still allowing
       // click-to-close, including on multi-monitor setups.
-      if (CompositorService.isHyprland) {
-        return WlrKeyboardFocus.OnDemand;
-      }
-      return PanelService.openedPanel.exclusiveKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand;
+      return WlrKeyboardFocus.OnDemand;
     }
     // Panel open on ANOTHER screen: OnDemand allows receiving pointer events for click-to-close
     return WlrKeyboardFocus.OnDemand;
@@ -81,7 +76,7 @@ PanelWindow {
 
   NHyprlandFocusGrab {
     windows: PanelService.hyprlandFocusWindows
-    wanted: CompositorService.isHyprland && root.isPanelOpen
+    wanted: root.isPanelOpen
     restoreOnRelease: !PanelService.closedImmediately
   }
 
@@ -110,7 +105,7 @@ PanelWindow {
   // Check if bar should be visible on this screen
   readonly property bool barShouldShow: {
     // Check global bar visibility (includes overview state)
-    if (!BarService.effectivelyVisible)
+    if (!BarService.isVisible)
       return false;
 
     // Check screen-specific configuration
@@ -275,12 +270,6 @@ PanelWindow {
     ControlCenterPanel {
       id: controlCenterPanel
       objectName: "controlCenterPanel-" + (root.screen?.name || "unknown")
-      screen: root.screen
-    }
-
-    ChangelogPanel {
-      id: changelogPanel
-      objectName: "changelogPanel-" + (root.screen?.name || "unknown")
       screen: root.screen
     }
 

@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
-import qs.Services.Compositor
 
 Singleton {
   id: root
@@ -284,7 +283,7 @@ Singleton {
   // Open launcher panel (handles both normal and overlay mode)
   function openLauncher(screen) {
     if (Settings.data.appLauncher.overviewLayer) {
-      if (!overlayLauncherOpen && CompositorService.isHyprland) {
+      if (!overlayLauncherOpen) {
         overlayFocusRestoreToplevel = ToplevelManager.activeToplevel;
       }
       // Close any regular panel first
@@ -328,7 +327,7 @@ Singleton {
       overlayFocusRestoreToplevel = null;
       overlayLauncherOpen = false;
       overlayLauncherScreen = null;
-      if (CompositorService.isHyprland && restoreToplevel) {
+      if (restoreToplevel) {
         overlayFocusRestoreTimer.toplevel = restoreToplevel;
         overlayFocusRestoreTimer.restart();
       }
@@ -429,17 +428,5 @@ Singleton {
 
     // emit signal
     didClose();
-  }
-
-  // Close panels when compositor overview opens (if setting is enabled)
-  Connections {
-    target: CompositorService
-    enabled: Settings.data.bar.hideOnOverview
-
-    function onOverviewActiveChanged() {
-      if (CompositorService.overviewActive && root.openedPanel) {
-        root.openedPanel.close();
-      }
-    }
   }
 }

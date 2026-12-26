@@ -27,6 +27,9 @@ Singleton {
     }
   }
 
+  // Noctalia version this copy is based on, compared with each plugin's minNoctaliaVersion
+  readonly property string noctaliaVersion: "4.5.0"
+
   // Loaded plugin instances
   property var loadedPlugins: ({}) // { pluginId: { component, instance, api } }
 
@@ -105,49 +108,6 @@ Singleton {
           removePluginFileWatcher(plugins[i]);
         }
         root.pluginHotReloadEnabled = [];
-      }
-    }
-  }
-
-  // Listen for language changes to reload plugin translations
-  Connections {
-    target: I18n
-
-    function onLanguageChanged() {
-      Logger.d("PluginService", "Language changed to:", I18n.langCode, "- reloading plugin translations");
-
-      // Reload translations for all loaded plugins
-      for (var pluginId in root.loadedPlugins) {
-        // Use IIFE to capture current loop values (avoid closure bug)
-        (function (id, plugin) {
-          if (plugin && plugin.api && plugin.manifest) {
-            // Update current language
-            plugin.api.currentLanguage = I18n.langCode;
-
-            // Reload translations
-            loadPluginTranslationsAsync(id, plugin.manifest, I18n.langCode, function (translations) {
-              plugin.api.pluginTranslations = translations;
-
-              // Reload English fallback for non-English languages
-              if (I18n.langCode !== "en") {
-                loadPluginTranslationsAsync(id, plugin.manifest, "en", function (fallbackTranslations) {
-                  plugin.api.pluginFallbackTranslations = fallbackTranslations;
-                  plugin.api.translationVersion++;
-                  Logger.d("PluginService", "Reloaded translations for plugin:", id);
-                });
-              } else {
-                plugin.api.pluginFallbackTranslations = {};
-                plugin.api.translationVersion++;
-                Logger.d("PluginService", "Reloaded translations for plugin:", id);
-              }
-            });
-          }
-        })(pluginId, root.loadedPlugins[pluginId]);
-      }
-
-      // Update translation file watchers to watch the new language's files
-      if (root.pluginHotReloadEnabled.length > 0) {
-        updateTranslationWatchers();
       }
     }
   }
@@ -411,7 +371,7 @@ Singleton {
 
       // Check Noctalia version compatibility (skip when updating - that's handled in performUpdateCheck)
       if (pluginMetadata.minNoctaliaVersion) {
-        var noctaliaVersion = UpdateService.baseVersion;
+        var noctaliaVersion = root.noctaliaVersion;
         if (compareVersions(pluginMetadata.minNoctaliaVersion, noctaliaVersion) > 0) {
           var incompatibleMsg = I18n.tr("panels.plugins.install-incompatible", {
                                           "plugin": pluginMetadata.name,
@@ -1412,7 +1372,7 @@ Singleton {
         if (compareVersions(availableVersion, currentVersion) > 0) {
           // Check if the available version requires a higher Noctalia version
           if (availablePlugin.minNoctaliaVersion) {
-            var noctaliaVersion = UpdateService.baseVersion;
+            var noctaliaVersion = root.noctaliaVersion;
             if (compareVersions(availablePlugin.minNoctaliaVersion, noctaliaVersion) > 0) {
               Logger.d("PluginService", "Pending update for", pluginId + ": requires Noctalia v" + availablePlugin.minNoctaliaVersion + " (current: v" + noctaliaVersion + ")");
               pendingUpdates[pluginId] = {
@@ -1542,7 +1502,7 @@ Singleton {
 
     // Check Noctalia compatibility
     if (availablePlugin.minNoctaliaVersion) {
-      // Simple check: just warn, don't block (UpdateService would have more sophisticated logic)
+      // Simple check: just warn, don't block
       Logger.d("PluginService", "Plugin requires Noctalia v" + availablePlugin.minNoctaliaVersion);
     }
 

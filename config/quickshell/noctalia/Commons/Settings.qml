@@ -191,8 +191,6 @@ Singleton {
       // Bar outer corners (inverted/concave corners at bar edges when not floating)
       property bool outerCorners: true
 
-      // Hide bar/panels when compositor overview is active
-      property bool hideOnOverview: false
 
       // Auto-hide settings
       property string displayMode: "always_visible"
@@ -273,10 +271,7 @@ Singleton {
       property string shadowDirection: "bottom_right"
       property int shadowOffsetX: 2
       property int shadowOffsetY: 3
-      property string language: ""
       property bool allowPanelsOnScreenWithoutBar: true
-      property bool showChangelogOnStartup: true
-      property bool telemetryEnabled: false
       property bool enableLockScreenCountdown: true
       property int lockScreenCountdownDuration: 10000
       property bool autoStartAuth: false
@@ -355,7 +350,6 @@ Singleton {
     // wallpaper
     property JsonObject wallpaper: JsonObject {
       property bool enabled: true
-      property bool overviewEnabled: false
       property string directory: ""
       property list<var> monitorDirectories: []
       property bool enableMultiMonitorDirectories: false
@@ -375,8 +369,6 @@ Singleton {
       property real transitionEdgeSmoothness: 0.05
       property string panelPosition: "follow_bar"
       property bool hideWallpaperFilenames: false
-      property real overviewBlur: 0.4
-      property real overviewTint: 0.6
       // Wallhaven settings
       property bool useWallhaven: false
       property string wallhavenQuery: ""

@@ -21,7 +21,7 @@ PanelWindow {
   color: "transparent" // Transparent - background is in MainScreen below
 
   // Make window pass-through when content is unloaded or bar is hidden via IPC
-  visible: contentLoaded && BarService.effectivelyVisible
+  visible: contentLoaded && BarService.isVisible
 
   Component.onCompleted: {
     Logger.d("BarContentWindow", "Bar content window created for screen:", barWindow.screen?.name);
@@ -183,7 +183,7 @@ PanelWindow {
     id: deferredUnloadTimer
     interval: 1000
     onTriggered: {
-      if (!BarService.effectivelyVisible) {
+      if (!BarService.isVisible) {
         barWindow.barHovered = false;
         barWindow.contentLoaded = false;
         Logger.d("BarContentWindow", "Debounced content unload for screen:", barWindow.screen?.name);
@@ -193,8 +193,8 @@ PanelWindow {
 
   Connections {
     target: BarService
-    function onEffectivelyVisibleChanged() {
-      if (!BarService.effectivelyVisible) {
+    function onIsVisibleChanged() {
+      if (!BarService.isVisible) {
         // Bar hidden — start debounced unload
         deferredUnloadTimer.restart();
       } else {
