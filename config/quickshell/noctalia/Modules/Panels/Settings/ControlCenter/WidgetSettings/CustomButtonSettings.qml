@@ -1,5 +1,5 @@
 import QtQml.Models
-import QtQuick
+import QtQuick 6.7
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons

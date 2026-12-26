@@ -1,6 +1,6 @@
 pragma Singleton
 
-import QtQuick
+import QtQuick 6.7
 import Quickshell
 import qs.Services.Power
 

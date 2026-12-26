@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import qs.Commons
 import qs.Services.Compositor
 import qs.Widgets

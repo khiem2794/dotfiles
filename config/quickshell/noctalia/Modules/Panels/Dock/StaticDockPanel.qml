@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons

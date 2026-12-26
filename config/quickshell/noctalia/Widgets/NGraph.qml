@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import QtQuick.Shapes
 import qs.Commons
 

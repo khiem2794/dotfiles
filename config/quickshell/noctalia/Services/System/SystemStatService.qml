@@ -1,7 +1,7 @@
 pragma Singleton
 import Qt.labs.folderlistmodel
 
-import QtQuick
+import QtQuick 6.7
 import Quickshell
 import Quickshell.Io
 import qs.Commons

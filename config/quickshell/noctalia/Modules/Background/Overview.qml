@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland

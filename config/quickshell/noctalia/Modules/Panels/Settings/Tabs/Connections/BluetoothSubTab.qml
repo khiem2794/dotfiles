@@ -1,7 +1,7 @@
-import QtQuick
+import QtQuick 6.7
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Window
+import QtQuick.Window 6.7
 import Quickshell
 import Quickshell.Bluetooth
 

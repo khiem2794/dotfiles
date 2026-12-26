@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import QtQuick.Controls
 import QtQuick.Templates as T
 import qs.Commons

@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire

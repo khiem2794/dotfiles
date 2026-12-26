@@ -1,4 +1,4 @@
-import QtQuick
+import QtQuick 6.7
 import qs.Commons
 
 // Rounded group container using the variant surface color.
