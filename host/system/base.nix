@@ -1,7 +1,7 @@
 { pkgs, host, ... }: {
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
-  time.timeZone = "Asia/Ho_Chi_Minh";
+  time.timeZone = host.timezone;
 
   networking.hostName = host.hostname;
   networking.networkmanager.enable = true;

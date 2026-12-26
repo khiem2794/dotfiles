@@ -24,7 +24,7 @@
 - `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`, together with `pkgsUnstable`.
 - `host/system/homelab.nix` (new, tracked), enabled by `"homelab"` in the PC's `system` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
-  - The runner, with `ephemeral = true` and `Restart` forced to `always`.
+  - One runner per organization with `runner = true` in `homelab.github_orgs`, with `ephemeral = true` and `Restart` forced to `always`.
 - `software/dokploy.nix` (new), imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
@@ -36,16 +36,17 @@
 1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware.nix`.
 2. Choose how the PC will run:
    - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `category`.
-   - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. In `host/configuration.nix`, change `{ ... }:` to `{ lib, ... }:` and add `services.getty.autologinUser = lib.mkForce null;`.
+   - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. Set `autologin = false` in `host/host.nix`.
 3. In the BIOS, set it to power on when electricity returns.
-4. Create the GitHub organization and its runner token (see GitHub setup below). Set `github_org` in `host/host.nix` and add `"homelab"` to `system` there.
-5. Create the secret files as root (`sudo -i`). Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
+4. Create the GitHub organization and its runner token (see GitHub setup below). In `host/host.nix`, add the organization to `homelab.github_orgs` with `runner = true` and its `runner_token_file` (example in `host/host.example.nix`), and add `"homelab"` to `system`.
+5. Create the secret files as root (`sudo -i`), at the paths set in `homelab` in `host/host.nix`. The commands below use the paths from `host/host.example.nix`. Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
 ```bash
 umask 077; mkdir -p /var/lib/homelab; cd /var/lib/homelab
 for f in dokploy-db-password dokploy-auth-secret dokploy-encryption-key; do
   [ -e $f ] || head -c 32 /dev/urandom | sha256sum | head -c 64 > $f
 done
-read -rsp "Runner token: " t; printf %s "$t" > runner-token
+org=my-org  # repeat these two lines for each organization with runner = true
+read -rsp "Runner token for $org: " t; printf %s "$t" > runner-token-$org
 ```
    For the tunnel, create one of type Cloudflared in Cloudflare (Zero Trust → Networks → Tunnels) and save its token. Until then the `cloudflared` service just keeps retrying.
 ```bash
@@ -73,7 +74,7 @@ sudo systemctl restart hermes-agent
 ```
 Then choose the model on Telegram: `/model <name> --provider ai-gateway --global`. Without `--global` it only applies to that chat.
 
-- **Projects:** list the folders Hermes may use in `hermes_shared_folders` in `host/host.nix`, such as `"Repos/<org>"`, then rebuild. `~/Repos/<org>` becomes `/srv/hermes/Repos/<org>` for Hermes, and it can't open the rest of your home. Create each folder before rebuilding, or Hermes won't start. Never list the dotfiles, because you build them as root.
+- **Projects:** list the folders Hermes may use in `homelab.hermes_shared_folders` in `host/host.nix`, such as `"Repos/<org>"`, then rebuild. `~/Repos/<org>` becomes `/srv/hermes/Repos/<org>` for Hermes, and it can't open the rest of your home. Create each folder before rebuilding, or Hermes won't start. Never list the dotfiles, because you build them as root.
   - Both of you can edit the files, and they stay owned by you. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
   - Hermes can change git hooks, git config and scripts in there, which later run as you.
 - **Settings:** `hermes setup` and `hermes config set` are blocked on NixOS. Edit `/var/lib/hermes/.hermes/.env` for keys, then restart the service.
@@ -125,7 +126,7 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 ## GitHub setup
 - Use a free organization, so one runner serves all your private repos.
 - **Hermes token:** contents and pull requests, write; actions, read. No workflows permission, so it can't change `ci.yml`, and read-only actions means it can't start a production release.
-- **Runner token:** organization self-hosted runners, write.
+- **Runner token:** organization self-hosted runners, write. One token file per organization with `runner = true`, set in `homelab.github_orgs`.
 - **Dokploy API key:** save it as a secret in each repo, because [free organizations can't share secrets with private repos](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Never give it to Hermes; I found no documented way to limit it to deploys.
 - **Dokploy access to the repos:** open the panel by its Tailscale address, then Settings → Git → GitHub. Turn on Organization, create the app, then click its Install icon. GitHub can't send webhooks to a Tailscale address, which is fine because `ci.yml` starts the deploys.
 - **Template repo:** push the contents of `templates/homelab-app`, including the hidden `.github` folder, to a private repo named `app-template`, then tick "Template repository" in its settings. It holds a small working web + API app, the workflow and the agent rules.

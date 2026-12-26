@@ -1,10 +1,10 @@
-{ pkgs, host, ... }: {
+{ lib, pkgs, host, ... }: {
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = false;
   };
 
-  services.getty.autologinUser = host.user;
+  services.getty.autologinUser = lib.mkIf host.autologin host.user;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
 

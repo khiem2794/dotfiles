@@ -31,13 +31,13 @@ in {
       }
     '' + lib.concatMapStrings (folder: ''
       share ${lib.escapeShellArgs [ "/home/${host.user}/${folder}" "${shared}/${folder}" ]}
-    '') host.hermes_shared_folders;
+    '') host.homelab.hermes_shared_folders;
     # Also runs when a mount above fails
     postStop = lib.concatMapStrings (folder: ''
       if mountpoint -q ${lib.escapeShellArg "${shared}/${folder}"}; then
         umount -l ${lib.escapeShellArg "${shared}/${folder}"}
       fi
-    '') host.hermes_shared_folders;
+    '') host.homelab.hermes_shared_folders;
   };
 
   systemd.services.hermes-agent = {

@@ -69,4 +69,4 @@
 
 <h2 id="homelab">4. Homelab</h2>
 
-  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `system` and set `github_org` in `host.nix`. Setup steps and design are in [docs/homelab.md](docs/homelab.md).
+  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `system` and fill in `homelab` in `host.nix`. Setup steps and design are in [docs/homelab.md](docs/homelab.md).

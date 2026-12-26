@@ -13,10 +13,11 @@ in {
     AllowHibernation = false;
   };
 
-  services.github-runners.homelab = {
+  # One runner per org, because a runner can only register with one
+  services.github-runners = lib.mapAttrs (org: cfg: {
     enable = true;
-    url = "https://github.com/${host.github_org}";
-    tokenFile = "${secrets}/runner-token";
+    url = "https://github.com/${org}";
+    tokenFile = cfg.runner_token_file;
     ephemeral = true;
     replace = true;
     extraPackages = with pkgs; [ curl jq ];
@@ -25,7 +26,7 @@ in {
       Restart = lib.mkForce "always";
       RestartSec = 30;
     };
-  };
+  }) (lib.filterAttrs (org: cfg: cfg.runner) host.homelab.github_orgs);
 
   systemd.tmpfiles.rules = [
     "d ${secrets} 0700 root root"

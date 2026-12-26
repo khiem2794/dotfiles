@@ -6,8 +6,18 @@
 # arch          system double, e.g. "x86_64-linux" or "aarch64-linux"
 # stateVersion  NixOS release this machine was first installed with, e.g. "26.11", retrieved from `nixos-version` or `home-manager --version`
 # dotfiles      dotfiles clone folder location relative to $HOME (e.g. "Repos/dotfiles")
-# github_org    only for host/system/homelab.nix
-# hermes_shared_folders  only for homelab: folders relative to $HOME that Hermes can read and change, [ ] for none. They must exist. Never share the dotfiles, root builds them. Eg: [ "Repos/work" ]
+# timezone      e.g. "Asia/Ho_Chi_Minh", list them with `timedatectl list-timezones` (NixOS only)
+# autologin     log in without a password on the PC's own screen, only used with "desktop" in system. Use false on a homelab
+# generations   how many NixOS versions to keep in the boot menu to roll back to
+# homelab       only used with "homelab" in system, see docs/homelab.md
+#   github_orgs            your GitHub orgs, { } for none
+#     runner               true to run this org's CI jobs on this machine, false for no runner
+#     runner_token_file    only for runner = true: file holding the org's runner token. Quote the path, or Nix can copy the token into the world-readable store. Create the file as root before rebuilding
+#   *_file                 files holding the other secrets, same rules as runner_token_file. How to create them: docs/homelab.md
+#     dokploy_db_password_file, dokploy_auth_secret_file
+#     dokploy_encryption_key_file  never change or lose this key, Dokploy's saved data can't be read without it
+#     cloudflared_token_file       token of the Cloudflare Tunnel
+#   hermes_shared_folders  folders relative to $HOME that Hermes can read and change, [ ] for none. They must exist. Never share the dotfiles, root builds them. Eg: [ "Repos/work" ]
 # system        NixOS only: files in host/system/ (desktop, homelab), base is always imported. Eg: [ "desktop" ]
 # category      files in category/ (desktop, development, server), base is always imported. Eg: [ "desktop" "development" ]
 # software      software/<name>.nix if it exists (flags ignored), else the nixpkgs package. Eg: software = [ { name = "firefox"; unstable = true; gui = true; } ];
@@ -32,8 +42,25 @@
   arch = "x86_64-linux";
   stateVersion = "";
   dotfiles = "";
-  github_org = "";
-  hermes_shared_folders = [ ];
+  timezone = "Asia/Ho_Chi_Minh";
+  autologin = true;
+  generations = 2;
+  homelab = {
+    github_orgs = {
+      org-1 = {
+        runner = true;
+        runner_token_file = "/var/lib/homelab/runner-token-org-1";
+      };
+      org-2 = {
+        runner = false;
+      };
+    };
+    dokploy_db_password_file = "/var/lib/homelab/dokploy-db-password";
+    dokploy_auth_secret_file = "/var/lib/homelab/dokploy-auth-secret";
+    dokploy_encryption_key_file = "/var/lib/homelab/dokploy-encryption-key";
+    cloudflared_token_file = "/var/lib/homelab/cloudflared-token";
+    hermes_shared_folders = [ "Repos/org-1" "Repos/org-2" ];
+  };
   system = [ "desktop" ];
   category = [ "desktop" "development" ];
   software = [
