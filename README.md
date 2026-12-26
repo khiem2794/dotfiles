@@ -14,11 +14,10 @@
       host.nix         # values: user, hostname, type, package and module lists, git, hypr
       home.nix         # imports category/base.nix, plus session variables
       configuration.nix, hardware-configuration.nix  # NixOS only
-      system/          # tracked NixOS modules: base, desktop, homelab
+      system/          # tracked NixOS modules: base, desktop, homelab, plus homelab.md (plan and setup)
     category/          # base (shared home-manager setup) and groups of software: desktop, development, server
     software/          # one file per app: package + config link (dokploy.nix and cloudflared.nix are NixOS modules)
     config/            # raw app configs
-    docs/              # homelab plan and setup
     templates/         # starting point for repos hosted on the homelab
     hosts/             # old per-machine files, kept until each machine has moved to host/
   ```
@@ -69,4 +68,4 @@
 
 <h2 id="homelab">4. Homelab</h2>
 
-  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `system` and fill in `homelab` in `host.nix`. Setup steps and design are in [docs/homelab.md](docs/homelab.md).
+  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `system` and fill in `homelab` in `host.nix`. Setup steps and design are in [host/system/homelab.md](host/system/homelab.md).

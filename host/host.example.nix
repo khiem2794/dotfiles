@@ -9,11 +9,11 @@
 # timezone      e.g. "Asia/Ho_Chi_Minh", list them with `timedatectl list-timezones` (NixOS only)
 # autologin     log in without a password on the PC's own screen, only used with "desktop" in system. Use false on a homelab
 # generations   how many NixOS versions to keep in the boot menu to roll back to
-# homelab       only used with "homelab" in system, see docs/homelab.md
+# homelab       only used with "homelab" in system, see host/system/homelab.md
 #   github_orgs            your GitHub orgs, { } for none
 #     runner               true to run this org's CI jobs on this machine, false for no runner
 #     runner_token_file    only for runner = true: file holding the org's runner token. Quote the path, or Nix can copy the token into the world-readable store. Create the file as root before rebuilding
-#   *_file                 files holding the other secrets, same rules as runner_token_file. How to create them: docs/homelab.md
+#   *_file                 files holding the other secrets, same rules as runner_token_file. How to create them: host/system/homelab.md
 #     dokploy_db_password_file, dokploy_auth_secret_file
 #     dokploy_encryption_key_file  never change or lose this key, Dokploy's saved data can't be read without it
 #     cloudflared_token_file       token of the Cloudflare Tunnel

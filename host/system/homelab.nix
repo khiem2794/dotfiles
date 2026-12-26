@@ -1,4 +1,4 @@
-# NixOS module for the always-on PC, imported from host/configuration.nix. See docs/homelab.md.
+# NixOS module for the always-on PC, imported from host/configuration.nix. See host/system/homelab.md.
 { lib, pkgs, host, ... }:
 let
   secrets = "/var/lib/homelab";
