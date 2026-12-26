@@ -5,7 +5,6 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import qs.Services.Power
-import qs.Services.Theming
 import qs.Services.UI
 
 Singleton {
@@ -19,42 +18,10 @@ Singleton {
     }
   }
 
-  // Pending wallpaper hook when waiting for color generation
-  property var pendingWallpaperHook: null
-
   Connections {
     target: WallpaperService
     function onWallpaperChanged(screenName, path) {
-      // Check if we need to wait for color generation
-      if (Settings.data.colorSchemes.useWallpaperColors) {
-        var effectiveMonitor = Settings.data.colorSchemes.monitorForColors;
-        if (effectiveMonitor === "" || effectiveMonitor === undefined) {
-          effectiveMonitor = Screen.name;
-        }
-
-        if (screenName === effectiveMonitor) {
-          // Store pending hook and wait for colors to be generated
-          root.pendingWallpaperHook = {
-            path: path,
-            screenName: screenName
-          };
-          return;
-        }
-      }
-      // No color generation, execute immediately
       executeWallpaperHook(path, screenName);
-    }
-  }
-
-  Connections {
-    target: TemplateProcessor
-    function onColorsGenerated() {
-      // Execute pending wallpaper hook after colors are ready
-      if (root.pendingWallpaperHook) {
-        const hook = root.pendingWallpaperHook;
-        root.pendingWallpaperHook = null;
-        executeWallpaperHook(hook.path, hook.screenName);
-      }
     }
   }
 

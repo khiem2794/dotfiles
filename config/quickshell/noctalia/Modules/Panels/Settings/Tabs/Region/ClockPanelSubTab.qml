@@ -22,12 +22,6 @@ ColumnLayout {
       "text": I18n.tr("panels.location.calendar-month-label"),
       "enabled": true,
       "required": false
-    },
-    {
-      "id": "weather-card",
-      "text": I18n.tr("common.weather"),
-      "enabled": true,
-      "required": false
     }
   ]
 
@@ -54,10 +48,6 @@ ColumnLayout {
         if (settingCard.id === cardsDefault[j].id) {
           var card = cardsDefault[j];
           card.enabled = settingCard.enabled;
-          // Auto-disable weather card if weather is disabled
-          if (card.id === "weather-card" && !Settings.data.location.weatherEnabled) {
-            card.enabled = false;
-          }
           cardsModel.push(card);
         }
       }
@@ -75,10 +65,6 @@ ColumnLayout {
 
       if (!found) {
         var card = cardsDefault[i];
-        // Auto-disable weather card if weather is disabled
-        if (card.id === "weather-card" && !Settings.data.location.weatherEnabled) {
-          card.enabled = false;
-        }
         cardsModel.push(card);
       }
     }
@@ -105,12 +91,6 @@ ColumnLayout {
       onToggled: checked => Settings.data.location.showWeekNumberInCalendar = checked
     }
 
-    NToggle {
-      label: I18n.tr("panels.location.date-time-show-events-label")
-      description: I18n.tr("panels.location.date-time-show-events-description")
-      checked: Settings.data.location.showCalendarEvents
-      onToggled: checked => Settings.data.location.showCalendarEvents = checked
-    }
   }
 
   NDivider {
@@ -122,28 +102,9 @@ ColumnLayout {
     spacing: Style.marginXXS
     Layout.fillWidth: true
 
-    Connections {
-      target: Settings.data.location
-      function onWeatherEnabledChanged() {
-        // Auto-disable weather card when weather is disabled
-        var newModel = cardsModel.slice();
-        for (var i = 0; i < newModel.length; i++) {
-          if (newModel[i].id === "weather-card") {
-            newModel[i] = Object.assign({}, newModel[i], {
-                                          "enabled": Settings.data.location.weatherEnabled
-                                        });
-            cardsModel = newModel;
-            saveCards();
-            break;
-          }
-        }
-      }
-    }
-
     NReorderCheckboxes {
       Layout.fillWidth: true
       model: cardsModel
-      disabledIds: Settings.data.location.weatherEnabled ? [] : ["weather-card"]
       onItemToggled: function (index, enabled) {
         var newModel = cardsModel.slice();
         newModel[index] = Object.assign({}, newModel[index], {

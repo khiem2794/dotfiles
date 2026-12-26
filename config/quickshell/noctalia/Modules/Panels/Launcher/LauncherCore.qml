@@ -7,8 +7,6 @@ import Quickshell.Widgets
 import "Providers"
 import qs.Commons
 import qs.Services.Keyboard
-import qs.Services.Noctalia
-import qs.Services.UI
 import qs.Widgets
 
 // Core launcher logic and UI - shared between SmartPanel (Launcher.qml) and overlay (LauncherOverlayWindow.qml)
@@ -36,7 +34,6 @@ Rectangle {
   property var providers: []
   property var activeProvider: null
   property bool resultsReady: false
-  property var pluginProviderInstances: ({})
   property bool ignoreMouseHover: true // Transient flag, should always be true on init
 
   // Global mouse tracking for movement detection across delegates
@@ -141,14 +138,6 @@ Rectangle {
     return provider && provider.wrapNavigation !== undefined ? provider.wrapNavigation : true;
   }
 
-  // Listen for plugin provider registry changes
-  Connections {
-    target: LauncherProviderRegistry
-    function onPluginProviderRegistryUpdated() {
-      root.syncPluginProviders();
-    }
-  }
-
   // Lifecycle
   onIsOpenChanged: {
     if (isOpen) {
@@ -164,7 +153,6 @@ Rectangle {
     globalMouseInitialized = false;
     mouseTrackingReady = false;
     mouseTrackingDelayTimer.restart();
-    syncPluginProviders();
     Qt.callLater(() => {
                    for (let provider of providers) {
                      if (provider.onOpened)
@@ -211,47 +199,6 @@ Rectangle {
     provider.launcher = root;
     if (provider.init)
       provider.init();
-  }
-
-  function syncPluginProviders() {
-    var registeredIds = LauncherProviderRegistry.getPluginProviders();
-
-    // Remove providers that are no longer registered
-    for (var existingId in pluginProviderInstances) {
-      if (registeredIds.indexOf(existingId) === -1) {
-        var idx = providers.indexOf(pluginProviderInstances[existingId]);
-        if (idx >= 0)
-          providers.splice(idx, 1);
-        pluginProviderInstances[existingId].destroy();
-        delete pluginProviderInstances[existingId];
-        Logger.d("Launcher", "Removed plugin provider:", existingId);
-      }
-    }
-
-    // Add new providers
-    for (var i = 0; i < registeredIds.length; i++) {
-      var providerId = registeredIds[i];
-      if (!pluginProviderInstances[providerId]) {
-        var component = LauncherProviderRegistry.getProviderComponent(providerId);
-        var pluginId = providerId.substring(7); // Remove "plugin:" prefix
-        var pluginApi = PluginService.getPluginAPI(pluginId);
-        if (component && pluginApi) {
-          var instance = component.createObject(root, {
-                                                  pluginApi: pluginApi
-                                                });
-          if (instance) {
-            pluginProviderInstances[providerId] = instance;
-            registerProvider(instance);
-            Logger.d("Launcher", "Registered plugin provider:", providerId);
-          }
-        }
-      }
-    }
-
-    // Update results if launcher is open
-    if (root.isOpen) {
-      updateResults();
-    }
   }
 
   // Search handling

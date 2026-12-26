@@ -13,9 +13,9 @@ Singleton {
   Connections {
     target: LocationService.data
     enabled: Settings.data.colorSchemes.schedulingMode == "location"
-    function onWeatherChanged() {
-      if (LocationService.data.weather !== null) {
-        const changes = root.collectWeatherChanges(LocationService.data.weather);
+    function onSunTimesChanged() {
+      if (LocationService.data.sunTimes !== null) {
+        const changes = root.collectSunChanges(LocationService.data.sunTimes);
         if (!root.initComplete) {
           root.initComplete = true;
           root.applyCurrentMode(changes);
@@ -85,8 +85,8 @@ Singleton {
       initComplete = true;
       applyCurrentMode(changes);
       scheduleNextMode(changes);
-    } else if (Settings.data.colorSchemes.schedulingMode == "location" && LocationService.data.weather) {
-      const changes = collectWeatherChanges(LocationService.data.weather);
+    } else if (Settings.data.colorSchemes.schedulingMode == "location" && LocationService.data.sunTimes) {
+      const changes = collectSunChanges(LocationService.data.sunTimes);
       initComplete = true;
       applyCurrentMode(changes);
       scheduleNextMode(changes);
@@ -135,10 +135,10 @@ Singleton {
         ];
   }
 
-  function collectWeatherChanges(weather) {
+  function collectSunChanges(sunTimes) {
     const changes = [];
 
-    if (Date.now() < Date.parse(weather.daily.sunrise[0])) {
+    if (Date.now() < Date.parse(sunTimes.sunrise[0])) {
       // The sun has not risen yet
       changes.push({
                      "time": Date.now() - 1,
@@ -146,13 +146,13 @@ Singleton {
                    });
     }
 
-    for (var i = 0; i < weather.daily.sunrise.length; i++) {
+    for (var i = 0; i < sunTimes.sunrise.length; i++) {
       changes.push({
-                     "time": Date.parse(weather.daily.sunrise[i]),
+                     "time": Date.parse(sunTimes.sunrise[i]),
                      "darkMode": false
                    });
       changes.push({
-                     "time": Date.parse(weather.daily.sunset[i]),
+                     "time": Date.parse(sunTimes.sunset[i]),
                      "darkMode": true
                    });
     }

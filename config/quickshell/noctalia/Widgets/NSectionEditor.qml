@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import qs.Commons
-import qs.Services.Noctalia
 import qs.Widgets
 
 NBox {
@@ -63,7 +62,6 @@ NBox {
   signal moveWidget(string fromSection, int index, string toSection)
   signal dragPotentialStarted
   signal dragPotentialEnded
-  signal openPluginSettingsRequested(var pluginManifest)
 
   color: Color.mSurface
   opacity: enabled ? 1.0 : 0.6
@@ -104,24 +102,13 @@ NBox {
     return Math.max(absoluteMin, (Style.marginL * 2) + headerHeight + Style.marginM + widgetAreaHeight);
   }
 
-  // Generate widget color from name checksum
+  // Background and text color of a widget
   function getWidgetColor(widget) {
-    if (widget.id.startsWith('plugin:')) {
-      return [Color.mSecondary, Color.mOnSecondary];
-    }
     return [Color.mPrimary, Color.mOnPrimary];
   }
 
-  // Check if widget has settings (either core widget with metadata or plugin with settings entry point)
+  // Check if widget has settings
   function widgetHasSettings(widgetId) {
-    // Check if it's a plugin with settings
-    if (root.widgetRegistry && root.widgetRegistry.isPluginWidget(widgetId)) {
-      var pluginId = widgetId.replace("plugin:", "");
-      var manifest = PluginRegistry.getPluginManifest(pluginId);
-      return manifest?.entryPoints?.settings !== undefined;
-    }
-
-    // Check if it's a core widget with user settings
     if (root.widgetRegistry && root.widgetRegistry.widgetHasUserSettings(widgetId)) {
       return true;
     }
@@ -131,70 +118,52 @@ NBox {
 
   // Open settings for a widget
   function openWidgetSettings(index, widgetData) {
-    // Check if this is a plugin widget
-    var isPlugin = root.widgetRegistry && root.widgetRegistry.isPluginWidget(widgetData.id);
+    var component = Qt.createComponent(Qt.resolvedUrl(root.settingsDialogComponent));
 
-    if (isPlugin) {
-      // Handle plugin settings - emit signal for parent to handle
-      var pluginId = widgetData.id.replace("plugin:", "");
-      var manifest = PluginRegistry.getPluginManifest(pluginId);
-
-      if (!manifest || !manifest.entryPoints?.settings) {
-        Logger.e("NSectionEditor", "Plugin settings not found for:", pluginId);
-        return;
+    function instantiateAndOpen() {
+      if (root._activeDialog) {
+        try {
+          root._activeDialog.close();
+          root._activeDialog.destroy();
+        } catch (e) {}
+        root._activeDialog = null;
       }
 
-      // Emit signal to request opening plugin settings
-      root.openPluginSettingsRequested(manifest);
-    } else {
-      // Handle core widget settings
-      var component = Qt.createComponent(Qt.resolvedUrl(root.settingsDialogComponent));
+      var dialog = component.createObject(Overlay.overlay, {
+                                            "widgetIndex": index,
+                                            "widgetData": widgetData,
+                                            "widgetId": widgetData.id,
+                                            "sectionId": root.sectionId,
+                                            "screen": root.screen
+                                          });
 
-      function instantiateAndOpen() {
-        if (root._activeDialog) {
-          try {
-            root._activeDialog.close();
-            root._activeDialog.destroy();
-          } catch (e) {}
-          root._activeDialog = null;
-        }
-
-        var dialog = component.createObject(Overlay.overlay, {
-                                              "widgetIndex": index,
-                                              "widgetData": widgetData,
-                                              "widgetId": widgetData.id,
-                                              "sectionId": root.sectionId,
-                                              "screen": root.screen
-                                            });
-
-        if (dialog) {
-          root._activeDialog = dialog;
-          dialog.updateWidgetSettings.connect(root.updateWidgetSettings);
-          dialog.closed.connect(() => {
-                                  if (root._activeDialog === dialog) {
-                                    root._activeDialog = null;
-                                    dialog.destroy();
-                                  }
-                                });
-          dialog.open();
-        } else {
-          Logger.e("NSectionEditor", "Failed to create settings dialog instance");
-        }
-      }
-
-      if (component.status === Component.Ready) {
-        instantiateAndOpen();
-      } else if (component.status === Component.Error) {
-        Logger.e("NSectionEditor", component.errorString());
+      if (dialog) {
+        root._activeDialog = dialog;
+        dialog.updateWidgetSettings.connect(root.updateWidgetSettings);
+        dialog.closed.connect(() => {
+                                if (root._activeDialog === dialog) {
+                                  root._activeDialog = null;
+                                  dialog.destroy();
+                                }
+                              });
+        dialog.open();
       } else {
-        component.statusChanged.connect(function () {
-          if (component.status === Component.Ready) {
-            instantiateAndOpen();
-          } else if (component.status === Component.Error) {
-            Logger.e("NSectionEditor", component.errorString());
-          }
-        });
+        Logger.e("NSectionEditor", "Failed to create settings dialog instance");
       }
+    }
+
+    if (component.status === Component.Ready) {
+      instantiateAndOpen();
+    } else if (component.status === Component.Error) {
+      Logger.e("NSectionEditor", component.errorString());
+    } else {
+      component.statusChanged.connect(function () {
+        if (component.status === Component.Ready) {
+          instantiateAndOpen();
+        } else if (component.status === Component.Error) {
+          Logger.e("NSectionEditor", component.errorString());
+        }
+      });
     }
   }
 
@@ -460,19 +429,7 @@ NBox {
               spacing: Style.marginXXS
 
               NText {
-                text: {
-                  // For plugin widgets, get the actual plugin name from manifest
-                  if (root.widgetRegistry && root.widgetRegistry.isPluginWidget(modelData.id)) {
-                    const pluginId = modelData.id.replace("plugin:", "");
-                    const manifest = PluginRegistry.getPluginManifest(pluginId);
-                    if (manifest && manifest.name) {
-                      return manifest.name;
-                    }
-                    // Fallback: just strip the prefix
-                    return pluginId;
-                  }
-                  return modelData.id;
-                }
+                text: modelData.id
                 pointSize: Style.fontSizeXS
                 color: root.getWidgetColor(modelData)[1]
                 horizontalAlignment: Text.AlignLeft
@@ -482,16 +439,6 @@ NBox {
                 rightPadding: Style.marginS
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-              }
-
-              // Plugin indicator icon
-              NIcon {
-                visible: root.widgetRegistry && root.widgetRegistry.isPluginWidget(modelData.id)
-                icon: "plugin"
-                pointSize: Style.fontSizeXXS
-                color: root.getWidgetColor(modelData)[1]
-                Layout.preferredWidth: visible ? Style.baseWidgetSize * 0.5 : 0
-                Layout.preferredHeight: Style.baseWidgetSize * 0.5
               }
 
               RowLayout {

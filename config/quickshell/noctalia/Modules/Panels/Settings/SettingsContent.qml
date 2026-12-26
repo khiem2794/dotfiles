@@ -11,13 +11,11 @@ import qs.Modules.Panels.Settings.Tabs.ColorScheme
 import qs.Modules.Panels.Settings.Tabs.Connections
 import qs.Modules.Panels.Settings.Tabs.ControlCenter
 import qs.Modules.Panels.Settings.Tabs.Display
-import qs.Modules.Panels.Settings.Tabs.Dock
 import qs.Modules.Panels.Settings.Tabs.Hooks
 import qs.Modules.Panels.Settings.Tabs.Launcher
 import qs.Modules.Panels.Settings.Tabs.LockScreen
 import qs.Modules.Panels.Settings.Tabs.Notifications
 import qs.Modules.Panels.Settings.Tabs.Osd
-import qs.Modules.Panels.Settings.Tabs.Plugins
 import qs.Modules.Panels.Settings.Tabs.Region
 import qs.Modules.Panels.Settings.Tabs.SessionMenu
 import qs.Modules.Panels.Settings.Tabs.SystemMonitor
@@ -442,10 +440,6 @@ Item {
     HooksTab {}
   }
   Component {
-    id: dockTab
-    DockTab {}
-  }
-  Component {
     id: notificationsTab
     NotificationsTab {}
   }
@@ -468,14 +462,6 @@ Item {
   Component {
     id: systemMonitorTab
     SystemMonitorTab {}
-  }
-  Component {
-    id: pluginsTab
-    PluginsTab {}
-  }
-  Component {
-    id: desktopWidgetsTab
-    DesktopWidgetsTab {}
   }
 
   function updateTabsModel() {
@@ -509,18 +495,6 @@ Item {
             "label": "panels.bar.title",
             "icon": "settings-bar",
             "source": barTab
-          },
-          {
-            "id": SettingsPanel.Tab.Dock,
-            "label": "panels.dock.title",
-            "icon": "settings-dock",
-            "source": dockTab
-          },
-          {
-            "id": SettingsPanel.Tab.DesktopWidgets,
-            "label": "panels.desktop-widgets.title",
-            "icon": "clock",
-            "source": desktopWidgetsTab
           },
           {
             "id": SettingsPanel.Tab.ControlCenter,
@@ -587,12 +561,6 @@ Item {
             "label": "system-monitor.title",
             "icon": "settings-system-monitor",
             "source": systemMonitorTab
-          },
-          {
-            "id": SettingsPanel.Tab.Plugins,
-            "label": "panels.plugins.title",
-            "icon": "plugin",
-            "source": pluginsTab
           },
           {
             "id": SettingsPanel.Tab.Hooks,

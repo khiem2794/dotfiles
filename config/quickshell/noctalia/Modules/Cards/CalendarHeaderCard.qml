@@ -3,10 +3,9 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Commons
-import qs.Services.Location
 import qs.Widgets
 
-// Calendar header with date, month/year, location, and clock
+// Calendar header with date, month/year and clock
 Rectangle {
   id: root
   Layout.fillWidth: true
@@ -18,7 +17,6 @@ Rectangle {
 
   // Internal state
   readonly property var now: Time.now
-  readonly property bool weatherReady: Settings.data.location.weatherEnabled && (LocationService.data.weather !== null)
 
   // Expose current month/year for potential synchronization with CalendarMonthCard
   readonly property int currentMonth: now.getMonth()
@@ -35,7 +33,7 @@ Rectangle {
     anchors.leftMargin: Style.marginXL
     spacing: 0
 
-    // Combined layout for date, month year, location and time-zone
+    // Combined layout for date and month year
     RowLayout {
       Layout.fillWidth: true
       height: 60 * Style.uiScaleRatio
@@ -54,7 +52,7 @@ Rectangle {
         color: Color.mOnPrimary
       }
 
-      // Month, year, location
+      // Month, year
       ColumnLayout {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
@@ -83,32 +81,6 @@ Rectangle {
           }
         }
 
-        RowLayout {
-          spacing: 0
-
-          NText {
-            text: {
-              if (!Settings.data.location.weatherEnabled)
-                return "";
-              if (!root.weatherReady)
-                return I18n.tr("common.weather-loading");
-              if (Settings.data.location.hideWeatherCityName)
-                return "";
-              const chunks = Settings.data.location.name.split(",");
-              return chunks[0];
-            }
-            pointSize: Style.fontSizeM
-            color: Color.mOnPrimary
-            Layout.maximumWidth: 150
-            elide: Text.ElideRight
-          }
-
-          NText {
-            text: root.weatherReady && !Settings.data.location.hideWeatherTimezone ? ` (${LocationService.data.weather.timezone_abbreviation})` : ""
-            pointSize: Style.fontSizeXS
-            color: Qt.alpha(Color.mOnPrimary, 0.7)
-          }
-        }
       }
 
       // Spacer

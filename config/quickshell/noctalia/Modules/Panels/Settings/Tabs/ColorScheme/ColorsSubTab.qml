@@ -6,7 +6,6 @@ import Quickshell.Io
 import qs.Commons
 import qs.Services.System
 import qs.Services.Theming
-import qs.Services.UI
 import qs.Widgets
 
 ColumnLayout {
@@ -18,8 +17,6 @@ ColumnLayout {
   property var schemeColorsCache: ({})
   property int cacheVersion: 0
   property var screen
-
-  signal openDownloadPopup
 
   function extractSchemeName(schemePath) {
     var pathParts = schemePath.split("/");
@@ -139,10 +136,7 @@ ColumnLayout {
 
     currentKey: Settings.data.colorSchemes.schedulingMode
 
-    onSelected: key => {
-                  Settings.data.colorSchemes.schedulingMode = key;
-                  AppThemeService.generate();
-                }
+    onSelected: key => Settings.data.colorSchemes.schedulingMode = key
   }
 
   ColumnLayout {
@@ -196,114 +190,9 @@ ColumnLayout {
     Layout.fillWidth: true
   }
 
-  NToggle {
-    label: I18n.tr("panels.color-scheme.color-source-use-wallpaper-colors-label")
-    description: I18n.tr("panels.color-scheme.color-source-use-wallpaper-colors-description")
-    checked: Settings.data.colorSchemes.useWallpaperColors
-    onToggled: checked => {
-                 Settings.data.colorSchemes.useWallpaperColors = checked;
-                 if (checked) {
-                   AppThemeService.generate();
-                 } else {
-                   ToastService.showNotice(I18n.tr("toast.wallpaper-colors.label"), I18n.tr("toast.wallpaper-colors.disabled"), "settings-color-scheme");
-                   if (Settings.data.colorSchemes.predefinedScheme) {
-                     ColorSchemeService.applyScheme(Settings.data.colorSchemes.predefinedScheme);
-                   }
-                 }
-               }
-  }
-
-  NComboBox {
-    Layout.fillWidth: true
-    label: I18n.tr("panels.color-scheme.wallpaper-monitor-source-label")
-    description: I18n.tr("panels.color-scheme.wallpaper-monitor-source-description")
-    enabled: Settings.data.colorSchemes.useWallpaperColors
-    model: {
-      var m = [];
-      if (Quickshell.screens) {
-        for (var i = 0; i < Quickshell.screens.length; i++) {
-          var screen = Quickshell.screens[i];
-          var name = screen.name;
-          var displayName = name + " (" + screen.width + "x" + screen.height + ")";
-          m.push({
-                   "key": name,
-                   "name": displayName
-                 });
-        }
-      }
-      return m;
-    }
-    currentKey: Settings.data.colorSchemes.monitorForColors || (screen ? screen.name : "")
-    onSelected: key => {
-                  Settings.data.colorSchemes.monitorForColors = key;
-                  AppThemeService.generate();
-                }
-    defaultValue: ""
-  }
-
-  NComboBox {
-    Layout.fillWidth: true
-    label: I18n.tr("panels.color-scheme.wallpaper-method-label")
-    description: I18n.tr("panels.color-scheme.wallpaper-method-description")
-    enabled: Settings.data.colorSchemes.useWallpaperColors
-    model: TemplateProcessor.schemeTypes
-    currentKey: Settings.data.colorSchemes.generationMethod
-    onSelected: key => {
-                  Settings.data.colorSchemes.generationMethod = key;
-                  AppThemeService.generate();
-                }
-  }
-
-  NBox {
-    visible: Settings.data.colorSchemes.useWallpaperColors
-    Layout.fillWidth: true
-    implicitHeight: descriptionColumn.implicitHeight + Style.marginL * 2
-    color: Color.mSurface
-
-    Column {
-      id: descriptionColumn
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: parent.top
-      anchors.margins: Style.marginL
-      spacing: Style.marginM
-
-      NText {
-        width: parent.width
-        wrapMode: Text.WordWrap
-        text: I18n.tr("panels.color-scheme.method-description." + Settings.data.colorSchemes.generationMethod)
-        pointSize: Style.fontSizeS
-        color: Color.mOnSurfaceVariant
-      }
-
-      Row {
-        id: colorPreviewRow
-        spacing: Style.marginS
-
-        property int diameter: 16 * Style.uiScaleRatio
-
-        Repeater {
-          model: [Color.mPrimary, Color.mSecondary, Color.mTertiary, Color.mError]
-
-          Rectangle {
-            width: colorPreviewRow.diameter
-            height: colorPreviewRow.diameter
-            radius: width * 0.5
-            color: modelData
-          }
-        }
-      }
-    }
-  }
-
-  NDivider {
-    Layout.fillWidth: true
-  }
-
   ColumnLayout {
     spacing: Style.marginM
     Layout.fillWidth: true
-    enabled: !Settings.data.colorSchemes.useWallpaperColors
 
     NHeader {
       label: I18n.tr("panels.color-scheme.predefined-title")
@@ -398,9 +287,6 @@ ColumnLayout {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {
-              Settings.data.colorSchemes.useWallpaperColors = false;
-              Logger.i("ColorSchemeTab", "Disabled wallpaper colors");
-
               Settings.data.colorSchemes.predefinedScheme = schemeItem.schemeName;
               ColorSchemeService.applyScheme(Settings.data.colorSchemes.predefinedScheme);
             }
@@ -436,12 +322,5 @@ ColumnLayout {
       }
     }
 
-    NButton {
-      text: I18n.tr("panels.color-scheme.download-button")
-      icon: "download"
-      onClicked: root.openDownloadPopup()
-      Layout.alignment: Qt.AlignRight
-      Layout.topMargin: Style.marginS
-    }
   }
 }

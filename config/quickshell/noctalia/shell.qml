@@ -18,8 +18,6 @@ import qs.Commons
 // Modules
 import qs.Modules.Background
 import qs.Modules.Bar
-import qs.Modules.DesktopWidgets
-import qs.Modules.Dock
 import qs.Modules.LockScreen
 import qs.Modules.MainScreen
 import qs.Modules.Notification
@@ -32,7 +30,6 @@ import qs.Services.Control
 import qs.Services.Hardware
 import qs.Services.Location
 import qs.Services.Networking
-import qs.Services.Noctalia
 import qs.Services.Power
 import qs.Services.System
 import qs.Services.Theming
@@ -48,9 +45,6 @@ ShellRoot {
   Component.onCompleted: {
     Logger.i("Shell", "---------------------------");
     Logger.i("Shell", "Noctalia Hello!");
-
-    // Initialize plugin system early so Settings can validate plugin widgets
-    PluginRegistry.init();
   }
 
   Connections {
@@ -98,7 +92,6 @@ ShellRoot {
         // Critical services needed for initial UI rendering
         WallpaperService.init();
         ImageCacheService.init();
-        AppThemeService.init();
         ColorSchemeService.init();
         DarkModeService.init();
 
@@ -119,9 +112,7 @@ ShellRoot {
       }
 
       Background {}
-      DesktopWidgets {}
       AllScreens {}
-      Dock {}
       Notification {}
       ToastOverlay {}
       OSD {}
@@ -139,23 +130,13 @@ ShellRoot {
       // Settings window mode (single window across all monitors)
       SettingsPanelWindow {}
 
-      // Shared screen detector for IPC and plugins
+      // Shared screen detector for IPC
       CurrentScreenDetector {
         id: screenDetector
       }
 
       // IPCService is a singleton, initialized via init() in deferred services block
 
-      // Container for plugins Main.qml instances (must be in graphics scene)
-      Item {
-        id: pluginContainer
-        visible: false
-
-        Component.onCompleted: {
-          PluginService.pluginContainer = pluginContainer;
-          PluginService.screenDetector = screenDetector;
-        }
-      }
     }
   }
 

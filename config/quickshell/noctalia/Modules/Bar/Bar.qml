@@ -18,7 +18,7 @@ Item {
   property ShellScreen screen: null
 
   // Filter widgets to only include those that exist in the registry
-  // This prevents errors when plugins are missing or widgets are being cleaned up
+  // This prevents errors when widgets are being cleaned up
   function filterValidWidgets(widgets: list<var>): list<var> {
     if (!widgets)
       return [];
@@ -150,12 +150,10 @@ Item {
   // Fill the parent (the Loader)
   anchors.fill: parent
 
-  // Register bar when screen becomes available
   onScreenChanged: {
     if (screen && screen.name) {
       Logger.d("Bar", "Bar screen set to:", screen.name);
       Logger.d("Bar", "  Position:", barPosition, "Floating:", barFloating);
-      BarService.registerBar(screen.name);
     }
   }
 

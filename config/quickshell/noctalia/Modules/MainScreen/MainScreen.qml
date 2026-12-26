@@ -16,12 +16,10 @@ import qs.Modules.Panels.Bluetooth
 import qs.Modules.Panels.Brightness
 import qs.Modules.Panels.Clock
 import qs.Modules.Panels.ControlCenter
-import qs.Modules.Panels.Dock
 import qs.Modules.Panels.Launcher
 import qs.Modules.Panels.Media
 import qs.Modules.Panels.Network
 import qs.Modules.Panels.NotificationHistory
-import qs.Modules.Panels.Plugins
 import qs.Modules.Panels.SessionMenu
 import qs.Modules.Panels.Settings
 import qs.Modules.Panels.SystemStats
@@ -325,29 +323,6 @@ PanelWindow {
       id: systemStatsPanel
       objectName: "systemStatsPanel-" + (root.screen?.name || "unknown")
       screen: root.screen
-    }
-
-    StaticDockPanel {
-      id: staticDockPanel
-      objectName: "staticDockPanel-" + (root.screen?.name || "unknown")
-      screen: root.screen
-    }
-
-    // ----------------------------------------------
-    // Plugin panel slots
-    // ----------------------------------------------
-    PluginPanelSlot {
-      id: pluginPanel1
-      objectName: "pluginPanel1-" + (root.screen?.name || "unknown")
-      screen: root.screen
-      slotNumber: 1
-    }
-
-    PluginPanelSlot {
-      id: pluginPanel2
-      objectName: "pluginPanel2-" + (root.screen?.name || "unknown")
-      screen: root.screen
-      slotNumber: 2
     }
 
     // ----------------------------------------------

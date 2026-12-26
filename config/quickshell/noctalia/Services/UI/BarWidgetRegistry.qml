@@ -8,8 +8,6 @@ import qs.Modules.Bar.Widgets
 Singleton {
   id: root
 
-  signal pluginWidgetRegistryUpdated
-
   // Widget registry object mapping widget names to components
   property var widgets: ({
                            "ActiveWindow": activeWindowComponent,
@@ -35,7 +33,6 @@ Singleton {
                            "SessionMenu": sessionMenuComponent,
                            "Spacer": spacerComponent,
                            "SystemMonitor": systemMonitorComponent,
-                           "Taskbar": taskbarComponent,
                            "Tray": trayComponent,
                            "Volume": volumeComponent,
                            "VPN": vpnComponent,
@@ -67,7 +64,6 @@ Singleton {
                                      "SessionMenu": "WidgetSettings/SessionMenuSettings.qml",
                                      "Spacer": "WidgetSettings/SpacerSettings.qml",
                                      "SystemMonitor": "WidgetSettings/SystemMonitorSettings.qml",
-                                     "Taskbar": "WidgetSettings/TaskbarSettings.qml",
                                      "Tray": "WidgetSettings/TraySettings.qml",
                                      "Volume": "WidgetSettings/VolumeSettings.qml",
                                      "VPN": "WidgetSettings/VPNSettings.qml",
@@ -241,18 +237,6 @@ Singleton {
                                     "showDiskAvailable": false,
                                     "diskPath": "/"
                                   },
-                                  "Taskbar": {
-                                    "onlySameOutput": true,
-                                    "onlyActiveWorkspaces": true,
-                                    "hideMode": "hidden",
-                                    "colorizeIcons": false,
-                                    "showTitle": false,
-                                    "titleWidth": 120,
-                                    "showPinnedApps": true,
-                                    "smartWidth": true,
-                                    "maxTaskbarWidth": 40,
-                                    "iconScale": 0.8
-                                  },
                                   "Tray": {
                                     "blacklist": [],
                                     "colorizeIcons": false,
@@ -394,9 +378,6 @@ Singleton {
   property Component workspaceComponent: Component {
     Workspace {}
   }
-  property Component taskbarComponent: Component {
-    Taskbar {}
-  }
   function init() {
     Logger.i("BarWidgetRegistry", "Service started");
   }
@@ -420,63 +401,5 @@ Singleton {
   // Helper function to check if widget has user settings
   function widgetHasUserSettings(id) {
     return widgetMetadata[id] !== undefined;
-  }
-
-  // ------------------------------
-  // Plugin widget registration
-
-  // Track plugin widgets separately
-  property var pluginWidgets: ({})
-  property var pluginWidgetMetadata: ({})
-
-  // Register a plugin widget
-  function registerPluginWidget(pluginId, component, metadata) {
-    if (!pluginId || !component) {
-      Logger.e("BarWidgetRegistry", "Cannot register plugin widget: invalid parameters");
-      return false;
-    }
-
-    // Add plugin: prefix to avoid conflicts with core widgets
-    var widgetId = "plugin:" + pluginId;
-
-    pluginWidgets[widgetId] = component;
-    pluginWidgetMetadata[widgetId] = metadata || {};
-
-    // Also add to main widgets object for unified access
-    widgets[widgetId] = component;
-    widgetMetadata[widgetId] = metadata || {};
-
-    Logger.i("BarWidgetRegistry", "Registered plugin widget:", widgetId);
-    root.pluginWidgetRegistryUpdated();
-    return true;
-  }
-
-  // Unregister a plugin widget
-  function unregisterPluginWidget(pluginId) {
-    var widgetId = "plugin:" + pluginId;
-
-    if (!pluginWidgets[widgetId]) {
-      Logger.w("BarWidgetRegistry", "Plugin widget not registered:", widgetId);
-      return false;
-    }
-
-    delete pluginWidgets[widgetId];
-    delete pluginWidgetMetadata[widgetId];
-    delete widgets[widgetId];
-    delete widgetMetadata[widgetId];
-
-    Logger.i("BarWidgetRegistry", "Unregistered plugin widget:", widgetId);
-    root.pluginWidgetRegistryUpdated();
-    return true;
-  }
-
-  // Check if a widget is a plugin widget
-  function isPluginWidget(id) {
-    return id.startsWith("plugin:");
-  }
-
-  // Get list of plugin widget IDs
-  function getPluginWidgets() {
-    return Object.keys(pluginWidgets);
   }
 }

@@ -209,42 +209,6 @@ Item {
       CompositorService.switchToWorkspace(ws);
   }
 
-  // Helper function to normalize app IDs for case-insensitive matching
-  function normalizeAppId(appId) {
-    if (!appId || typeof appId !== 'string')
-      return "";
-    return appId.toLowerCase().trim();
-  }
-
-  // Helper function to check if an app is pinned
-  function isAppPinned(appId) {
-    if (!appId)
-      return false;
-    const pinnedApps = Settings.data.dock.pinnedApps || [];
-    const normalizedId = normalizeAppId(appId);
-    return pinnedApps.some(pinnedId => normalizeAppId(pinnedId) === normalizedId);
-  }
-
-  // Helper function to toggle app pin/unpin
-  function toggleAppPin(appId) {
-    if (!appId)
-      return;
-
-    const normalizedId = normalizeAppId(appId);
-    let pinnedApps = (Settings.data.dock.pinnedApps || []).slice();
-
-    const existingIndex = pinnedApps.findIndex(pinnedId => normalizeAppId(pinnedId) === normalizedId);
-    const isPinned = existingIndex >= 0;
-
-    if (isPinned) {
-      pinnedApps.splice(existingIndex, 1);
-    } else {
-      pinnedApps.push(appId);
-    }
-
-    Settings.data.dock.pinnedApps = pinnedApps;
-  }
-
   Component.onCompleted: {
     refreshWorkspaces();
   }
@@ -417,14 +381,6 @@ Item {
                      "icon": "eye"
                    });
 
-        // Pin/Unpin item
-        const isPinned = root.isAppPinned(root.selectedAppId);
-        items.push({
-                     "label": !isPinned ? I18n.tr("common.pin") : I18n.tr("common.unpin"),
-                     "action": "pin",
-                     "icon": !isPinned ? "pin" : "pinned-off"
-                   });
-
         // Close item
         items.push({
                      "label": I18n.tr("common.close"),
@@ -463,8 +419,6 @@ Item {
 
                    if (action === "focus" && selectedWindow) {
                      CompositorService.focusWindow(selectedWindow);
-                   } else if (action === "pin" && selectedAppId) {
-                     root.toggleAppPin(selectedAppId);
                    } else if (action === "close" && selectedWindow) {
                      CompositorService.closeWindow(selectedWindow);
                    } else if (action === "widget-settings") {

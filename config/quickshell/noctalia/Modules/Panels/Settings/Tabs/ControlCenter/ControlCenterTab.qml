@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Commons
-import qs.Services.Noctalia
 import qs.Services.System
 import qs.Services.UI
 import qs.Widgets
@@ -39,12 +38,6 @@ ColumnLayout {
       "required": false
     },
     {
-      "id": "weather-card",
-      "text": "Weather",
-      "enabled": true,
-      "required": false
-    },
-    {
       "id": "media-sysmon-card",
       "text": "Media and System Monitor",
       "enabled": true,
@@ -57,26 +50,10 @@ ColumnLayout {
     availableWidgets.clear();
     var sortedEntries = ControlCenterWidgetRegistry.getAvailableWidgets().slice().sort();
     sortedEntries.forEach(entry => {
-                            const isPlugin = ControlCenterWidgetRegistry.isPluginWidget(entry);
-                            let displayName = entry;
-                            let badges = [];
-                            if (isPlugin) {
-                              const pluginId = entry.replace("plugin:", "");
-                              const manifest = PluginRegistry.getPluginManifest(pluginId);
-                              if (manifest && manifest.name) {
-                                displayName = manifest.name;
-                              } else {
-                                displayName = pluginId;
-                              }
-                              badges.push({
-                                            "icon": "plugin",
-                                            "color": Color.mSecondary
-                                          });
-                            }
                             availableWidgets.append({
                                                       "key": entry,
-                                                      "name": displayName,
-                                                      "badges": badges
+                                                      "name": entry,
+                                                      "badges": []
                                                     });
                           });
     // Starts empty
@@ -90,10 +67,6 @@ ColumnLayout {
         if (settingCard.id === cardsDefault[j].id) {
           var card = cardsDefault[j];
           card.enabled = settingCard.enabled;
-          // Auto-disable weather card if weather is disabled
-          if (card.id === "weather-card" && !Settings.data.location.weatherEnabled) {
-            card.enabled = false;
-          }
           cardsModel.push(card);
         }
       }
@@ -111,10 +84,6 @@ ColumnLayout {
 
       if (!found) {
         var card = cardsDefault[i];
-        // Auto-disable weather card if weather is disabled
-        if (card.id === "weather-card" && !Settings.data.location.weatherEnabled) {
-          card.enabled = false;
-        }
         cardsModel.push(card);
       }
     }
@@ -169,7 +138,6 @@ ColumnLayout {
       onReorderWidgetInSection: (section, fromIndex, toIndex) => _reorderWidgetInSection(section, fromIndex, toIndex)
       onUpdateWidgetSettingsInSection: (section, index, settings) => _updateWidgetSettingsInSection(section, index, settings)
       onMoveWidgetBetweenSections: (fromSection, index, toSection) => _moveWidgetBetweenSections(fromSection, index, toSection)
-      onOpenPluginSettingsRequested: manifest => pluginSettingsDialog.openPluginSettings(manifest)
     }
   }
 
@@ -243,10 +211,4 @@ ColumnLayout {
     id: availableWidgets
   }
 
-  // Shared Plugin Settings Popup
-  NPluginSettingsPopup {
-    id: pluginSettingsDialog
-    parent: Overlay.overlay
-    showToastOnSave: false
-  }
 }

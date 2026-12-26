@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import qs.Commons
-import qs.Services.Noctalia
 import qs.Services.UI
 
 Item {
@@ -52,34 +51,12 @@ Item {
     return root.widgetId !== "" && BarWidgetRegistry.hasWidget(root.widgetId);
   }
 
-  // Force reload counter - incremented when plugin widget registry changes
-  property int reloadCounter: 0
-
-  // Listen for plugin widget registry changes to force reload
-  Connections {
-    target: BarWidgetRegistry
-    enabled: BarWidgetRegistry.isPluginWidget(root.widgetId)
-
-    function onPluginWidgetRegistryUpdated() {
-      // Force the loader to reload by toggling active
-      if (BarWidgetRegistry.hasWidget(root.widgetId)) {
-        root.reloadCounter++;
-        Logger.d("BarWidgetLoader", "Plugin widget registry updated, reloading:", root.widgetId);
-      }
-    }
-  }
-
   Loader {
     id: loader
     anchors.fill: parent
     asynchronous: false
-    // Include reloadCounter in the binding to force re-evaluation
-    active: root.checkWidgetExists() && (root.reloadCounter >= 0)
-    sourceComponent: {
-      // Depend on reloadCounter to force re-fetch of component
-      var _ = root.reloadCounter;
-      return root.checkWidgetExists() ? BarWidgetRegistry.getWidget(root.widgetId) : null;
-    }
+    active: root.checkWidgetExists()
+    sourceComponent: root.checkWidgetExists() ? BarWidgetRegistry.getWidget(root.widgetId) : null
 
     // Unregister when the loaded item is destroyed (Loader deactivated or sourceComponent changed)
     onItemChanged: {
@@ -117,17 +94,6 @@ Item {
       // Set screen property
       if (item.hasOwnProperty("screen")) {
         item.screen = widgetScreen;
-      }
-
-      // Inject plugin API for plugin widgets
-      // The API is fully populated (settings/translations already loaded) by PluginService
-      if (BarWidgetRegistry.isPluginWidget(widgetId)) {
-        var pluginId = widgetId.replace("plugin:", "");
-        var api = PluginService.getPluginAPI(pluginId);
-        if (api && item.hasOwnProperty("pluginApi")) {
-          item.pluginApi = api;
-          Logger.d("BarWidgetLoader", "Injected plugin API for", widgetId);
-        }
       }
 
       // Unregister any previous registration before registering the new instance

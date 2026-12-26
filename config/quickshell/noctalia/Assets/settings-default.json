@@ -4,9 +4,9 @@
     "barType": "simple",
     "position": "top",
     "monitors": [],
-    "density": "default",
+    "density": "compact",
     "showOutline": false,
-    "showCapsule": true,
+    "showCapsule": false,
     "capsuleOpacity": 1,
     "capsuleColorKey": "none",
     "backgroundOpacity": 0.93,
@@ -16,7 +16,7 @@
     "marginHorizontal": 4,
     "frameThickness": 8,
     "frameRadius": 12,
-    "outerCorners": true,
+    "outerCorners": false,
     "displayMode": "always_visible",
     "autoHideDelay": 500,
     "autoShowDelay": 150,
@@ -26,41 +26,59 @@
           "id": "Launcher"
         },
         {
-          "id": "Clock"
+          "id": "Workspace"
         },
         {
-          "id": "SystemMonitor"
-        },
-        {
-          "id": "ActiveWindow"
-        },
-        {
-          "id": "MediaMini"
+          "id": "ActiveWindow",
+          "maxWidth": 450,
+          "textColor": "tertiary"
         }
       ],
       "center": [
         {
-          "id": "Workspace"
+          "id": "DarkMode",
+          "iconColor": "primary"
+        },
+        {
+          "id": "Clock",
+          "formatHorizontal": "HH:mm ddd, MMM dd yyyy"
+        },
+        {
+          "id": "SystemMonitor",
+          "compactMode": false,
+          "showCpuTemp": false,
+          "showMemoryAsPercent": true
+        },
+        {
+          "id": "WallpaperSelector"
         }
       ],
       "right": [
         {
-          "id": "Tray"
+          "id": "Tray",
+          "drawerEnabled": false
+        },
+        {
+          "id": "Brightness",
+          "displayMode": "alwaysShow"
+        },
+        {
+          "id": "Volume",
+          "displayMode": "alwaysShow"
+        },
+        {
+          "id": "Battery",
+          "displayMode": "icon-always",
+          "showNoctaliaPerformance": true
         },
         {
           "id": "NotificationHistory"
         },
         {
-          "id": "Battery"
-        },
-        {
-          "id": "Volume"
-        },
-        {
-          "id": "Brightness"
-        },
-        {
-          "id": "ControlCenter"
+          "id": "ControlCenter",
+          "colorizeSystemIcon": "error",
+          "enableColorization": true,
+          "icon": "brand-x-filled"
         }
       ]
     },
@@ -139,17 +157,10 @@
   },
   "location": {
     "name": "Tokyo",
-    "weatherEnabled": true,
-    "weatherShowEffects": true,
-    "useFahrenheit": false,
     "use12hourFormat": false,
     "showWeekNumberInCalendar": false,
-    "showCalendarEvents": true,
-    "showCalendarWeather": true,
     "analogClockInCalendar": false,
-    "firstDayOfWeek": -1,
-    "hideWeatherTimezone": false,
-    "hideWeatherCityName": false
+    "firstDayOfWeek": -1
   },
   "calendar": {
     "cards": [
@@ -160,10 +171,6 @@
       {
         "enabled": true,
         "id": "calendar-month-card"
-      },
-      {
-        "enabled": true,
-        "id": "weather-card"
       }
     ]
   },
@@ -188,17 +195,6 @@
     "transitionEdgeSmoothness": 0.05,
     "panelPosition": "follow_bar",
     "hideWallpaperFilenames": false,
-    "useWallhaven": false,
-    "wallhavenQuery": "",
-    "wallhavenSorting": "relevance",
-    "wallhavenOrder": "desc",
-    "wallhavenCategories": "111",
-    "wallhavenPurity": "100",
-    "wallhavenRatios": "",
-    "wallhavenApiKey": "",
-    "wallhavenResolutionMode": "atleast",
-    "wallhavenResolutionWidth": "",
-    "wallhavenResolutionHeight": "",
     "sortOrder": "name",
     "favorites": []
   },
@@ -280,10 +276,6 @@
       },
       {
         "enabled": true,
-        "id": "weather-card"
-      },
-      {
-        "enabled": true,
         "id": "media-sysmon-card"
       }
     ]
@@ -310,25 +302,6 @@
     "warningColor": "",
     "criticalColor": "",
     "externalMonitor": "resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
-  },
-  "dock": {
-    "enabled": true,
-    "position": "bottom",
-    "displayMode": "auto_hide",
-    "dockType": "floating",
-    "backgroundOpacity": 1,
-    "floatingRatio": 1,
-    "size": 1,
-    "onlySameOutput": true,
-    "monitors": [],
-    "pinnedApps": [],
-    "colorizeIcons": false,
-    "pinnedStatic": false,
-    "inactiveIndicators": false,
-    "deadOpacity": 0.6,
-    "animationSpeed": 1,
-    "sitOnFrame": false,
-    "showFrameIndicator": true
   },
   "network": {
     "wifiEnabled": true,
@@ -440,18 +413,11 @@
     "enableDdcSupport": false
   },
   "colorSchemes": {
-    "useWallpaperColors": false,
     "predefinedScheme": "Noctalia (default)",
     "darkMode": true,
     "schedulingMode": "off",
     "manualSunrise": "06:30",
-    "manualSunset": "18:30",
-    "generationMethod": "tonal-spot",
-    "monitorForColors": ""
-  },
-  "templates": {
-    "activeTemplates": [],
-    "enableUserTheming": false
+    "manualSunset": "18:30"
   },
   "nightLight": {
     "enabled": false,
@@ -472,13 +438,5 @@
     "performanceModeDisabled": "",
     "startup": "",
     "session": ""
-  },
-  "plugins": {
-    "autoUpdate": false
-  },
-  "desktopWidgets": {
-    "enabled": false,
-    "gridSnap": false,
-    "monitorWidgets": []
   }
 }

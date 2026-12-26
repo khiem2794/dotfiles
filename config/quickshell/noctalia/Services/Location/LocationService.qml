@@ -5,13 +5,14 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 
-// Location and weather service with decoupled geocoding and weather fetching.
+// Turns the location name into coordinates, and fetches sunrise/sunset times when dark mode follows them.
 Singleton {
   id: root
 
-  property string locationFile: Quickshell.env("NOCTALIA_WEATHER_FILE") || (Settings.cacheDir + "location.json")
-  property int weatherUpdateFrequency: 30 * 60 // 30 minutes expressed in seconds
-  property bool isFetchingWeather: false
+  property string locationFile: Settings.cacheDir + "location.json"
+  readonly property int sunTimesUpdateFrequency: 6 * 60 * 60 // 6 hours expressed in seconds
+  readonly property bool followsSun: Settings.data.colorSchemes.schedulingMode == "location"
+  property bool isFetching: false
 
   readonly property alias data: adapter
 
@@ -28,7 +29,7 @@ Singleton {
     onAdapterUpdated: saveTimer.start()
     onLoaded: {
       Logger.d("Location", "Loaded cached data");
-      if (adapter.latitude !== "" && adapter.longitude !== "" && adapter.weatherLastFetch > 0) {
+      if (adapter.latitude !== "" && adapter.longitude !== "") {
         root.stableLatitude = adapter.latitude;
         root.stableLongitude = adapter.longitude;
         root.stableName = adapter.name;
@@ -46,8 +47,8 @@ Singleton {
       property string latitude: ""
       property string longitude: ""
       property string name: ""
-      property int weatherLastFetch: 0
-      property var weather: null
+      property int sunTimesLastFetch: 0
+      property var sunTimes: null // { sunrise: [...], sunset: [...] }, one entry per day
     }
   }
 
@@ -61,13 +62,19 @@ Singleton {
     return `${lat}, ${lon}`;
   }
 
-  // Update timer runs when weather is enabled or location-based scheduling is active
+  // Update timer runs while something depends on the location
   Timer {
     id: updateTimer
     interval: 20 * 1000
-    running: Settings.data.location.weatherEnabled || Settings.data.colorSchemes.schedulingMode == "location"
+    running: root.followsSun || (Settings.data.nightLight.enabled && Settings.data.nightLight.autoSchedule)
     repeat: true
     onTriggered: {
+      update();
+    }
+  }
+
+  onFollowsSunChanged: {
+    if (followsSun && locationFileView.loaded) {
       update();
     }
   }
@@ -83,8 +90,8 @@ Singleton {
     Logger.i("Location", "Service started");
   }
 
-  function resetWeather() {
-    Logger.i("Location", "Resetting location and weather data");
+  function resetLocation() {
+    Logger.i("Location", "Resetting location data");
 
     root.coordinatesReady = false;
     root.stableLatitude = "";
@@ -94,21 +101,20 @@ Singleton {
     adapter.latitude = "";
     adapter.longitude = "";
     adapter.name = "";
-    adapter.weatherLastFetch = 0;
-    adapter.weather = null;
+    adapter.sunTimesLastFetch = 0;
+    adapter.sunTimes = null;
     update();
   }
 
-  // Main update function - geocodes location if needed, then fetches weather if enabled
+  // Main update function - geocodes location if needed, then fetches sun times if needed
   function update() {
     updateLocation();
 
-    if (Settings.data.location.weatherEnabled) {
-      updateWeatherData();
+    if (root.followsSun) {
+      updateSunTimes();
     }
   }
 
-  // Runs independently of weather toggle
   function updateLocation() {
     const locationChanged = adapter.name !== Settings.data.location.name;
     const needsGeocoding = (adapter.latitude === "") || (adapter.longitude === "") || locationChanged;
@@ -117,12 +123,12 @@ Singleton {
       return;
     }
 
-    if (isFetchingWeather) {
+    if (isFetching) {
       Logger.w("Location", "Location update already in progress");
       return;
     }
 
-    isFetchingWeather = true;
+    isFetching = true;
 
     if (locationChanged) {
       root.coordinatesReady = false;
@@ -140,31 +146,23 @@ Singleton {
       root.stableName = `${name}, ${country}`;
       root.coordinatesReady = true;
 
-      isFetchingWeather = false;
+      isFetching = false;
       Logger.i("Location", "Coordinates ready");
+
+      if (root.followsSun) {
+        updateSunTimes();
+      }
     }, errorCallback);
   }
 
-  // Fetch weather data if enabled and coordinates are available
-  function updateWeatherData() {
-    if (!Settings.data.location.weatherEnabled) {
+  function updateSunTimes() {
+    if (isFetching || adapter.latitude === "" || adapter.longitude === "") {
       return;
     }
 
-    if (isFetchingWeather) {
-      Logger.w("Location", "Weather is still fetching");
-      return;
-    }
-
-    if (adapter.latitude === "" || adapter.longitude === "") {
-      Logger.w("Location", "Cannot fetch weather without coordinates");
-      return;
-    }
-    const needsWeatherUpdate = (adapter.weatherLastFetch === "") || (adapter.weather === null) || (Time.timestamp >= adapter.weatherLastFetch + weatherUpdateFrequency);
-
-    if (needsWeatherUpdate) {
-      isFetchingWeather = true;
-      fetchWeatherData(adapter.latitude, adapter.longitude, errorCallback);
+    if (adapter.sunTimes === null || Time.timestamp >= adapter.sunTimesLastFetch + sunTimesUpdateFrequency) {
+      isFetching = true;
+      fetchSunTimes(adapter.latitude, adapter.longitude, errorCallback);
     }
   }
 
@@ -195,34 +193,27 @@ Singleton {
     xhr.send();
   }
 
-  // Fetch weather data from Open-Meteo API
-  function fetchWeatherData(latitude, longitude, errorCallback) {
-    Logger.d("Location", "Fetching weather from api.open-meteo.com");
-    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&current_weather=true&current=relativehumidity_2m,surface_pressure,is_day&daily=temperature_2m_max,temperature_2m_min,weathercode,sunset,sunrise&timezone=auto";
+  // Fetch a week of sunrise and sunset times from Open-Meteo
+  function fetchSunTimes(latitude, longitude, errorCallback) {
+    Logger.d("Location", "Fetching sun times from api.open-meteo.com");
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&daily=sunset,sunrise&timezone=auto";
     var xhr = new XMLHttpRequest();
     xhr.onreadystatechange = function () {
       if (xhr.readyState === XMLHttpRequest.DONE) {
         if (xhr.status === 200) {
           try {
-            var weatherData = JSON.parse(xhr.responseText);
-            //console.log(JSON.stringify(weatherData))
-
-            // Save core data
-            data.weather = weatherData;
-            data.weatherLastFetch = Time.timestamp;
-
-            // Update stable display values only when complete and successful
-            root.stableLatitude = data.latitude = weatherData.latitude.toString();
-            root.stableLongitude = data.longitude = weatherData.longitude.toString();
-            root.coordinatesReady = true;
-
-            isFetchingWeather = false;
-            Logger.d("Location", "Cached weather to disk - stable coordinates updated");
+            var daily = JSON.parse(xhr.responseText).daily;
+            adapter.sunTimesLastFetch = Time.timestamp;
+            adapter.sunTimes = {
+              "sunrise": daily.sunrise,
+              "sunset": daily.sunset
+            };
+            isFetching = false;
           } catch (e) {
-            errorCallback("Location", "Failed to parse weather data");
+            errorCallback("Location", "Failed to parse sun times");
           }
         } else {
-          errorCallback("Location", "Weather fetch error: " + xhr.status);
+          errorCallback("Location", "Sun times fetch error: " + xhr.status);
         }
       }
     };
@@ -233,59 +224,6 @@ Singleton {
   // --------------------------------
   function errorCallback(module, message) {
     Logger.e(module, message);
-    isFetchingWeather = false;
-  }
-
-  // --------------------------------
-  function weatherSymbolFromCode(code, isDay) {
-    if (code === 0)
-      return isDay ? "weather-sun" : "weather-moon";
-    if (code === 1 || code === 2)
-      return isDay ? "weather-cloud-sun" : "weather-moon-stars";
-    if (code === 3)
-      return "weather-cloud";
-    if (code >= 45 && code <= 48)
-      return "weather-cloud-haze";
-    if (code >= 51 && code <= 67)
-      return "weather-cloud-rain";
-    if (code >= 80 && code <= 82)
-      return "weather-cloud-rain";
-    if (code >= 71 && code <= 77)
-      return "weather-cloud-snow";
-    if (code >= 71 && code <= 77)
-      return "weather-cloud-snow";
-    if (code >= 85 && code <= 86)
-      return "weather-cloud-snow";
-    if (code >= 95 && code <= 99)
-      return "weather-cloud-lightning";
-    return "weather-cloud";
-  }
-
-  // --------------------------------
-  function weatherDescriptionFromCode(code) {
-    if (code === 0)
-      return "Clear sky";
-    if (code === 1)
-      return "Mainly clear";
-    if (code === 2)
-      return "Partly cloudy";
-    if (code === 3)
-      return "Overcast";
-    if (code === 45 || code === 48)
-      return "Fog";
-    if (code >= 51 && code <= 67)
-      return "Drizzle";
-    if (code >= 71 && code <= 77)
-      return "Snow";
-    if (code >= 80 && code <= 82)
-      return "Rain showers";
-    if (code >= 95 && code <= 99)
-      return "Thunderstorm";
-    return "Unknown";
-  }
-
-  // --------------------------------
-  function celsiusToFahrenheit(celsius) {
-    return 32 + celsius * 1.8;
+    isFetching = false;
   }
 }

@@ -32,7 +32,7 @@ ColumnLayout {
         }
         if (newLocation != Settings.data.location.name) {
           Settings.data.location.name = newLocation;
-          LocationService.resetWeather();
+          LocationService.resetLocation();
         }
       }
     }
@@ -48,48 +48,4 @@ ColumnLayout {
     }
   }
 
-  ColumnLayout {
-    spacing: Style.marginL
-    Layout.fillWidth: true
-
-    NToggle {
-      label: I18n.tr("panels.location.weather-enabled-label")
-      description: I18n.tr("panels.location.weather-enabled-description")
-      checked: Settings.data.location.weatherEnabled
-      onToggled: checked => Settings.data.location.weatherEnabled = checked
-      defaultValue: Settings.getDefaultValue("location.weatherEnabled")
-    }
-
-    NToggle {
-      label: I18n.tr("panels.location.weather-fahrenheit-label")
-      description: I18n.tr("panels.location.weather-fahrenheit-description")
-      checked: Settings.data.location.useFahrenheit
-      onToggled: checked => Settings.data.location.useFahrenheit = checked
-      enabled: Settings.data.location.weatherEnabled
-    }
-
-    NToggle {
-      label: I18n.tr("panels.location.weather-show-effects-label")
-      description: I18n.tr("panels.location.weather-show-effects-description")
-      checked: Settings.data.location.weatherShowEffects
-      onToggled: checked => Settings.data.location.weatherShowEffects = checked
-      enabled: Settings.data.location.weatherEnabled
-    }
-
-    NToggle {
-      label: I18n.tr("panels.location.weather-hide-city-label")
-      description: I18n.tr("panels.location.weather-hide-city-description")
-      checked: Settings.data.location.hideWeatherCityName
-      onToggled: checked => Settings.data.location.hideWeatherCityName = checked
-      enabled: Settings.data.location.weatherEnabled
-    }
-
-    NToggle {
-      label: I18n.tr("panels.location.weather-hide-timezone-label")
-      description: I18n.tr("panels.location.weather-hide-timezone-description")
-      checked: Settings.data.location.hideWeatherTimezone
-      onToggled: checked => Settings.data.location.hideWeatherTimezone = checked
-      enabled: Settings.data.location.weatherEnabled
-    }
-  }
 }

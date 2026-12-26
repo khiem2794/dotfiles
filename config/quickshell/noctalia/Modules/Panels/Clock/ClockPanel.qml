@@ -6,7 +6,6 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Modules.Cards
 import qs.Modules.MainScreen
-import qs.Services.Location
 import qs.Services.UI
 import qs.Widgets
 
@@ -31,7 +30,7 @@ SmartPanel {
       Repeater {
         model: Settings.data.calendar.cards
         Loader {
-          active: modelData.enabled && (modelData.id !== "weather-card" || Settings.data.location.weatherEnabled)
+          active: modelData.enabled
           visible: active
           Layout.fillWidth: true
           sourceComponent: {
@@ -40,8 +39,6 @@ SmartPanel {
               return calendarHeaderCard;
             case "calendar-month-card":
               return calendarMonthCard;
-            case "weather-card":
-              return weatherCard;
             default:
               return null;
             }
@@ -65,12 +62,4 @@ SmartPanel {
     }
   }
 
-  Component {
-    id: weatherCard
-    WeatherCard {
-      Layout.fillWidth: true
-      forecastDays: 5
-      showLocation: false
-    }
-  }
 }

@@ -10,9 +10,9 @@ import qs.Commons
 import qs.Modules.Panels.Settings
 import qs.Services.Compositor
 import qs.Services.Hardware
+import qs.Services.Location
 import qs.Services.Media
 import qs.Services.Networking
-import qs.Services.Noctalia
 import qs.Services.Power
 import qs.Services.System
 import qs.Services.Theming
@@ -70,17 +70,14 @@ Singleton {
                                             "colorscheme": SettingsPanel.Tab.ColorScheme,
                                             "lockscreen": SettingsPanel.Tab.LockScreen,
                                             "controlcenter": SettingsPanel.Tab.ControlCenter,
-                                            "desktopwidgets": SettingsPanel.Tab.DesktopWidgets,
                                             "osd": SettingsPanel.Tab.OSD,
                                             "display": SettingsPanel.Tab.Display,
-                                            "dock": SettingsPanel.Tab.Dock,
                                             "general": SettingsPanel.Tab.General,
                                             "hooks": SettingsPanel.Tab.Hooks,
                                             "launcher": SettingsPanel.Tab.Launcher,
                                             "location": SettingsPanel.Tab.Location,
                                             "connections": SettingsPanel.Tab.Connections,
                                             "notifications": SettingsPanel.Tab.Notifications,
-                                            "plugins": SettingsPanel.Tab.Plugins,
                                             "sessionmenu": SettingsPanel.Tab.SessionMenu,
                                             "systemmonitor": SettingsPanel.Tab.SystemMonitor,
                                             "userinterface": SettingsPanel.Tab.UserInterface,
@@ -373,21 +370,6 @@ Singleton {
     function set(schemeName: string) {
       ColorSchemeService.setPredefinedScheme(schemeName);
     }
-    function setGenerationMethod(method: string) {
-      var valid = false;
-      for (var i = 0; i < TemplateProcessor.schemeTypes.length; i++) {
-        if (TemplateProcessor.schemeTypes[i].key === method) {
-          valid = true;
-          break;
-        }
-      }
-
-      if (valid) {
-        Settings.data.colorSchemes.generationMethod = method;
-      } else {
-        Logger.w("IPC", "Invalid generation method received: " + method);
-      }
-    }
   }
 
   IpcHandler {
@@ -456,13 +438,6 @@ Singleton {
                                                 controlCenterPanel?.toggle();
                                               }
                                             });
-    }
-  }
-
-  IpcHandler {
-    target: "dock"
-    function toggle() {
-      Settings.data.dock.enabled = !Settings.data.dock.enabled;
     }
   }
 
@@ -693,28 +668,13 @@ Singleton {
   }
 
   IpcHandler {
-    target: "desktopWidgets"
-    function toggle() {
-      Settings.data.desktopWidgets.enabled = !Settings.data.desktopWidgets.enabled;
-    }
-    function disable() {
-      Settings.data.desktopWidgets.enabled = false;
-    }
-    function enable() {
-      Settings.data.desktopWidgets.enabled = true;
-    }
-    function edit() {
-      DesktopWidgetRegistry.editMode = !DesktopWidgetRegistry.editMode;
-    }
-  }
-
-  IpcHandler {
     target: "location"
     function get(): string {
       return Settings.data.location.name;
     }
     function set(name: string) {
       Settings.data.location.name = name;
+      LocationService.resetLocation();
     }
   }
 
@@ -728,69 +688,4 @@ Singleton {
     }
   }
 
-  IpcHandler {
-    target: "plugin"
-    function openSettings(key: string) {
-      var manifest = PluginRegistry.getPluginManifest(key);
-      if (!manifest) {
-        Logger.w("IPC", "Plugin not found:", key);
-        return;
-      }
-      if (!manifest.entryPoints?.settings) {
-        Logger.w("IPC", "Plugin has no settings entry point:", key);
-        return;
-      }
-      root.screenDetector.withCurrentScreen(screen => {
-                                              BarService.openPluginSettings(screen, manifest);
-                                            });
-    }
-
-    function openPanel(key: string) {
-      var manifest = PluginRegistry.getPluginManifest(key);
-      if (!manifest) {
-        Logger.w("IPC", "Plugin not found:", key);
-        return;
-      }
-      if (!manifest.entryPoints?.panel) {
-        Logger.w("IPC", "Plugin has no panel entry point:", key);
-        return;
-      }
-      root.screenDetector.withCurrentScreen(screen => {
-                                              PluginService.openPluginPanel(key, screen, null);
-                                            });
-    }
-
-    function closePanel(key: string) {
-      var manifest = PluginRegistry.getPluginManifest(key);
-      if (!manifest) {
-        Logger.w("IPC", "Plugin not found:", key);
-        return;
-      }
-      if (!manifest.entryPoints?.panel) {
-        Logger.w("IPC", "Plugin has no panel entry point:", key);
-        return;
-      }
-      root.screenDetector.withCurrentScreen(screen => {
-                                              var api = PluginService.getPluginAPI(key);
-                                              if (api) {
-                                                api.closePanel(screen);
-                                              }
-                                            });
-    }
-
-    function togglePanel(key: string) {
-      var manifest = PluginRegistry.getPluginManifest(key);
-      if (!manifest) {
-        Logger.w("IPC", "Plugin not found:", key);
-        return;
-      }
-      if (!manifest.entryPoints?.panel) {
-        Logger.w("IPC", "Plugin has no panel entry point:", key);
-        return;
-      }
-      root.screenDetector.withCurrentScreen(screen => {
-                                              PluginService.togglePluginPanel(key, screen, null);
-                                            });
-    }
-  }
 }

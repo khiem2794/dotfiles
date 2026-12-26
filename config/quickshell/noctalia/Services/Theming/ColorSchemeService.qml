@@ -13,14 +13,14 @@ Singleton {
   property var schemes: []
   property bool scanning: false
   property string schemesDirectory: Quickshell.shellDir + "/Assets/ColorScheme"
-  property string downloadedSchemesDirectory: Settings.configDir + "colorschemes"
+  property string userSchemesDirectory: Settings.configDir + "colorschemes"
   property string colorsJsonFilePath: Settings.configDir + "colors.json"
 
   Connections {
     target: Settings.data.colorSchemes
     function onDarkModeChanged() {
       Logger.d("ColorScheme", "Detected dark mode change");
-      if (!Settings.data.colorSchemes.useWallpaperColors && Settings.data.colorSchemes.predefinedScheme) {
+      if (Settings.data.colorSchemes.predefinedScheme) {
         // Re-apply current scheme to pick the right variant
         applyScheme(Settings.data.colorSchemes.predefinedScheme);
       }
@@ -44,11 +44,9 @@ Singleton {
     Logger.d("ColorScheme", "Load colorScheme");
     scanning = true;
     schemes = [];
-    // Use find command to locate all scheme.json files in both directories
-    // First ensure the downloaded schemes directory exists
-    Quickshell.execDetached(["mkdir", "-p", downloadedSchemesDirectory]);
-    // Find in both preinstalled and downloaded directories
-    findProcess.command = ["find", "-L", schemesDirectory, downloadedSchemesDirectory, "-mindepth", "2", "-name", "*.json", "-type", "f"];
+    // Find scheme files in the built-in directory and the user's own
+    Quickshell.execDetached(["mkdir", "-p", userSchemesDirectory]);
+    findProcess.command = ["find", "-L", schemesDirectory, userSchemesDirectory, "-mindepth", "2", "-name", "*.json", "-type", "f"];
     findProcess.running = true;
   }
 
@@ -89,16 +87,14 @@ Singleton {
     } else if (schemeName === "Rose Pine") {
       schemeName = "Rosepine";
     }
-    // Check preinstalled directory first, then downloaded directory
     var preinstalledPath = schemesDirectory + "/" + schemeName + "/" + schemeName + ".json";
-    var downloadedPath = downloadedSchemesDirectory + "/" + schemeName + "/" + schemeName + ".json";
     // Try to find the scheme in the loaded schemes list to determine which directory it's in
     for (var i = 0; i < schemes.length; i++) {
       if (schemes[i].indexOf("/" + schemeName + "/") !== -1 || schemes[i].indexOf("/" + schemeName + ".json") !== -1) {
         return schemes[i];
       }
     }
-    // Fallback: prefer preinstalled, then downloaded
+    // Fallback: the built-in directory
     return preinstalledPath;
   }
 
@@ -159,9 +155,7 @@ Singleton {
           if (basename !== stored) {
             Settings.data.colorSchemes.predefinedScheme = basename;
           }
-          if (!Settings.data.colorSchemes.useWallpaperColors) {
-            applyScheme(basename);
-          }
+          applyScheme(basename);
         }
       } else {
         Logger.e("ColorScheme", "Failed to find color scheme files");
@@ -191,29 +185,10 @@ Singleton {
         }
         writeColorsToDisk(variant);
         Logger.i("ColorScheme", "Applying color scheme:", getBasename(path));
-
-        // Generate templates for predefined color schemes
-        if (hasEnabledTemplates()) {
-          AppThemeService.generateFromPredefinedScheme(data);
-        }
       } catch (e) {
         Logger.e("ColorScheme", "Failed to parse scheme JSON:", path, e);
       }
     }
-  }
-
-  // Check if any templates are enabled
-  function hasEnabledTemplates() {
-    const activeTemplates = Settings.data.templates.activeTemplates;
-    if (!activeTemplates || activeTemplates.length === 0) {
-      return false;
-    }
-    for (let i = 0; i < activeTemplates.length; i++) {
-      if (activeTemplates[i].enabled) {
-        return true;
-      }
-    }
-    return false;
   }
 
   // Writer to colors.json using a JsonAdapter for safety

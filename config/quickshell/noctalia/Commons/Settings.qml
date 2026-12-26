@@ -7,7 +7,6 @@ import "../Helpers/QtObj2JS.js" as QtObj2JS
 import qs.Commons
 import qs.Commons.Migrations
 import qs.Modules.OSD
-import qs.Services.Noctalia
 import qs.Services.UI
 
 Singleton {
@@ -24,7 +23,7 @@ Singleton {
   - Default cache directory: ~/.cache/noctalia
   */
   readonly property alias data: adapter  // Used to access via Settings.data.xxx.yyy
-  readonly property int settingsVersion: 53
+  readonly property int settingsVersion: 54
   property bool isDebug: Quickshell.env("NOCTALIA_DEBUG") === "1"
   readonly property string shellName: "noctalia"
   readonly property string configDir: Quickshell.env("NOCTALIA_CONFIG_DIR") || (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/" + shellName + "/"
@@ -112,14 +111,7 @@ Singleton {
         // Run versioned migrations immediately, don't move it in upgradeSettings
         runVersionedMigrations(rawJson);
 
-        // Finally, update our local settings version
-        adapter.settingsVersion = settingsVersion;
-
-        // Emit the signal
-        root.isLoaded = true;
-        root.settingsLoaded();
-
-        upgradeSettings();
+        finishLoading();
       }
     }
     onLoadFailed: function (error) {
@@ -128,11 +120,25 @@ Singleton {
         return;
       }
       if (error.toString().includes("No such file") || error === 2) {
-        // File doesn't exist, create it with default values
+        // File doesn't exist, carry on with the default values and save them.
+        // Don't wait for the file watcher to notice the new file: the config directory
+        // may not have existed yet when the watcher was set up.
         root.isFreshInstall = true;
+        finishLoading();
         writeAdapter();
       }
     }
+  }
+
+  function finishLoading() {
+    // Update our local settings version
+    adapter.settingsVersion = settingsVersion;
+
+    // Emit the signal
+    root.isLoaded = true;
+    root.settingsLoaded();
+
+    upgradeSettings();
   }
 
   // FileView to load default settings for comparison
@@ -169,9 +175,9 @@ Singleton {
       property string barType: "simple" // "simple", "floating", "framed"
       property string position: "top" // "top", "bottom", "left", or "right"
       property list<string> monitors: [] // holds bar visibility per monitor
-      property string density: "default" // "compact", "default", "comfortable"
+      property string density: "compact" // "compact", "default", "comfortable"
       property bool showOutline: false
-      property bool showCapsule: true
+      property bool showCapsule: false
       property real capsuleOpacity: 1.0
       property string capsuleColorKey: "none"
 
@@ -189,7 +195,7 @@ Singleton {
       property int frameRadius: 12
 
       // Bar outer corners (inverted/concave corners at bar edges when not floating)
-      property bool outerCorners: true
+      property bool outerCorners: false
 
 
       // Auto-hide settings
@@ -205,41 +211,59 @@ Singleton {
             "id": "Launcher"
           },
           {
-            "id": "Clock"
+            "id": "Workspace"
           },
           {
-            "id": "SystemMonitor"
-          },
-          {
-            "id": "ActiveWindow"
-          },
-          {
-            "id": "MediaMini"
+            "id": "ActiveWindow",
+            "maxWidth": 450,
+            "textColor": "tertiary"
           }
         ]
         property list<var> center: [
           {
-            "id": "Workspace"
+            "id": "DarkMode",
+            "iconColor": "primary"
+          },
+          {
+            "id": "Clock",
+            "formatHorizontal": "HH:mm ddd, MMM dd yyyy"
+          },
+          {
+            "id": "SystemMonitor",
+            "compactMode": false,
+            "showCpuTemp": false,
+            "showMemoryAsPercent": true
+          },
+          {
+            "id": "WallpaperSelector"
           }
         ]
         property list<var> right: [
           {
-            "id": "Tray"
+            "id": "Tray",
+            "drawerEnabled": false
+          },
+          {
+            "id": "Brightness",
+            "displayMode": "alwaysShow"
+          },
+          {
+            "id": "Volume",
+            "displayMode": "alwaysShow"
+          },
+          {
+            "id": "Battery",
+            "displayMode": "icon-always",
+            "showNoctaliaPerformance": true
           },
           {
             "id": "NotificationHistory"
           },
           {
-            "id": "Battery"
-          },
-          {
-            "id": "Volume"
-          },
-          {
-            "id": "Brightness"
-          },
-          {
-            "id": "ControlCenter"
+            "id": "ControlCenter",
+            "colorizeSystemIcon": "error",
+            "enableColorization": true,
+            "icon": "brand-x-filled"
           }
         ]
       }
@@ -316,17 +340,10 @@ Singleton {
     // location
     property JsonObject location: JsonObject {
       property string name: defaultLocation
-      property bool weatherEnabled: true
-      property bool weatherShowEffects: true
-      property bool useFahrenheit: false
       property bool use12hourFormat: false
       property bool showWeekNumberInCalendar: false
-      property bool showCalendarEvents: true
-      property bool showCalendarWeather: true
       property bool analogClockInCalendar: false
       property int firstDayOfWeek: -1 // -1 = auto (use locale), 0 = Sunday, 1 = Monday, 6 = Saturday
-      property bool hideWeatherTimezone: false
-      property bool hideWeatherCityName: false
     }
 
     // calendar
@@ -338,10 +355,6 @@ Singleton {
         },
         {
           "id": "calendar-month-card",
-          "enabled": true
-        },
-        {
-          "id": "weather-card",
           "enabled": true
         }
       ]
@@ -369,22 +382,9 @@ Singleton {
       property real transitionEdgeSmoothness: 0.05
       property string panelPosition: "follow_bar"
       property bool hideWallpaperFilenames: false
-      // Wallhaven settings
-      property bool useWallhaven: false
-      property string wallhavenQuery: ""
-      property string wallhavenSorting: "relevance"
-      property string wallhavenOrder: "desc"
-      property string wallhavenCategories: "111" // general,anime,people
-      property string wallhavenPurity: "100" // sfw only
-      property string wallhavenRatios: ""
-      property string wallhavenApiKey: ""
-      property string wallhavenResolutionMode: "atleast" // "atleast" or "exact"
-      property string wallhavenResolutionWidth: ""
-
-      property string wallhavenResolutionHeight: ""
       property string sortOrder: "name" // "name", "name_desc", "date", "date_desc", "random"
       property list<var> favorites: []
-      // Format: [{ "path": "/path/to/wallpaper.jpg", "colorScheme": "...", "darkMode": true, "useWallpaperColors": true, "generationMethod": "tonal-spot" }]
+      // Format: [{ "path": "/path/to/wallpaper.jpg", "colorScheme": "...", "darkMode": true }]
     }
 
     // applauncher
@@ -471,10 +471,6 @@ Singleton {
           "enabled": false
         },
         {
-          "id": "weather-card",
-          "enabled": true
-        },
-        {
           "id": "media-sysmon-card",
           "enabled": true
         }
@@ -504,28 +500,6 @@ Singleton {
       property string warningColor: ""
       property string criticalColor: ""
       property string externalMonitor: "resources || missioncenter || jdsystemmonitor || corestats || system-monitoring-center || gnome-system-monitor || plasma-systemmonitor || mate-system-monitor || ukui-system-monitor || deepin-system-monitor || pantheon-system-monitor"
-    }
-
-    // dock
-    property JsonObject dock: JsonObject {
-      property bool enabled: true
-      property string position: "bottom" // "top", "bottom", "left", "right"
-      property string displayMode: "auto_hide" // "always_visible", "auto_hide", "exclusive"
-      property string dockType: "floating" // "floating", "static"
-      property real backgroundOpacity: 1.0
-      property real floatingRatio: 1.0
-      property real size: 1
-      property bool onlySameOutput: true
-      property list<string> monitors: [] // holds dock visibility per monitor
-      property list<string> pinnedApps: [] // Desktop entry IDs pinned to the dock (e.g., "org.kde.konsole", "firefox.desktop")
-      property bool colorizeIcons: false
-
-      property bool pinnedStatic: false
-      property bool inactiveIndicators: false
-      property double deadOpacity: 0.6
-      property real animationSpeed: 1.0 // Speed multiplier for hide/show animations (0.1 = slowest, 2.0 = fastest)
-      property bool sitOnFrame: false
-      property bool showFrameIndicator: true
     }
 
     // network
@@ -646,21 +620,11 @@ Singleton {
     }
 
     property JsonObject colorSchemes: JsonObject {
-      property bool useWallpaperColors: false
       property string predefinedScheme: "Noctalia (default)"
       property bool darkMode: true
       property string schedulingMode: "off"
       property string manualSunrise: "06:30"
       property string manualSunset: "18:30"
-      property string generationMethod: "tonal-spot"
-      property string monitorForColors: ""
-    }
-
-    // templates toggles
-    property JsonObject templates: JsonObject {
-      property list<var> activeTemplates: []
-      // Format: [{ "id": "gtk", "enabled": true }, { "id": "qt", "enabled": true }, ...]
-      property bool enableUserTheming: false
     }
 
     // night light
@@ -687,18 +651,6 @@ Singleton {
       property string session: ""
     }
 
-    // plugins
-    property JsonObject plugins: JsonObject {
-      property bool autoUpdate: false
-    }
-
-    // desktop widgets
-    property JsonObject desktopWidgets: JsonObject {
-      property bool enabled: false
-      property bool gridSnap: false
-      property list<var> monitorWidgets: []
-      // Format: [{ "name": "DP-1", "widgets": [...] }, { "name": "HDMI-1", "widgets": [...] }]
-    }
   }
 
   // -----------------------------------------------------
@@ -998,8 +950,7 @@ Singleton {
 
       var output = {
         "bar": QtObj2JS.qtObjectToPlainObject(BarWidgetRegistry.widgetMetadata),
-        "controlCenter": QtObj2JS.qtObjectToPlainObject(ControlCenterWidgetRegistry.widgetMetadata),
-        "desktop": QtObj2JS.qtObjectToPlainObject(DesktopWidgetRegistry.widgetMetadata)
+        "controlCenter": QtObj2JS.qtObjectToPlainObject(ControlCenterWidgetRegistry.widgetMetadata)
       };
       var jsonData = JSON.stringify(output, null, 2);
 
@@ -1060,14 +1011,6 @@ Singleton {
   // If the settings structure has changed, ensure
   // backward compatibility by upgrading the settings
   function upgradeSettings() {
-    // Wait for PluginService to finish loading plugins first
-    // This prevents deleting plugin widgets during reload before plugins are registered
-    if (!PluginService.initialized || !PluginService.pluginsFullyLoaded) {
-      Logger.d("Settings", "Plugins not fully loaded yet, deferring upgrade");
-      Qt.callLater(upgradeSettings);
-      return;
-    }
-
     // Wait for BarWidgetRegistry to be ready
     if (!BarWidgetRegistry.widgets || Object.keys(BarWidgetRegistry.widgets).length === 0) {
       Logger.d("Settings", "BarWidgetRegistry not ready, deferring upgrade");
@@ -1111,24 +1054,7 @@ Singleton {
     }
 
     // -----------------
-    // 3. remove any non existing desktop widget type
-    const monitorWidgets = adapter.desktopWidgets.monitorWidgets;
-    for (var m = 0; m < monitorWidgets.length; m++) {
-      const monitor = monitorWidgets[m];
-      if (!monitor.widgets)
-        continue;
-      for (var i = monitor.widgets.length - 1; i >= 0; i--) {
-        var desktopWidget = monitor.widgets[i];
-        if (!DesktopWidgetRegistry.hasWidget(desktopWidget.id)) {
-          Logger.w(`Settings`, `!!! Deleted invalid desktop widget ${desktopWidget.id} !!!`);
-          monitor.widgets.splice(i, 1);
-          removedWidget = true;
-        }
-      }
-    }
-
-    // -----------------
-    // 4. upgrade user widget settings
+    // 3. upgrade user widget settings
     for (var s = 0; s < sections.length; s++) {
       const sectionName = sections[s];
       for (var i = 0; i < adapter.bar.widgets[sectionName].length; i++) {

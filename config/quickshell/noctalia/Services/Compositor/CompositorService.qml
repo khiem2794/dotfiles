@@ -244,18 +244,6 @@ Singleton {
     return null;
   }
 
-  // Get active workspaces
-  function getActiveWorkspaces() {
-    const activeWorkspaces = [];
-    for (var i = 0; i < workspaces.count; i++) {
-      const ws = workspaces.get(i);
-      if (ws.isActive) {
-        activeWorkspaces.push(ws);
-      }
-    }
-    return activeWorkspaces;
-  }
-
   // Set focused window
   function focusWindow(window) {
     if (backend && backend.focusWindow) {

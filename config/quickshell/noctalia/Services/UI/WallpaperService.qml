@@ -137,13 +137,6 @@ Singleton {
     }
   }
 
-  Connections {
-    target: WallhavenService
-    function onWallpaperDownloaded() {
-      root.refreshWallpapersList();
-    }
-  }
-
   // -------------------------------------------------
   function init() {
     Logger.i("Wallpaper", "Service started");
@@ -941,6 +934,7 @@ Singleton {
   // Favorites
   // -------------------------------------------------------------------
   readonly property int _favoriteNotFound: -1
+  readonly property string _themeMonitor: Quickshell.screens.length > 0 ? Quickshell.screens[0].name : ""
 
   // -------------------------------------------------------------------
   function _findFavoriteIndex(path) {
@@ -959,8 +953,6 @@ Singleton {
       "path": path,
       "colorScheme": Settings.data.colorSchemes.predefinedScheme,
       "darkMode": Settings.data.colorSchemes.darkMode,
-      "useWallpaperColors": Settings.data.colorSchemes.useWallpaperColors,
-      "generationMethod": Settings.data.colorSchemes.generationMethod,
       "paletteColors": [Color.mPrimary.toString(), Color.mSecondary.toString(), Color.mTertiary.toString(), Color.mError.toString()]
     };
   }
@@ -997,12 +989,8 @@ Singleton {
 
   // -------------------------------------------------------------------
   function applyFavoriteTheme(path, screenName) {
-    // Only apply theme if the wallpaper is on the monitor driving colors
-    var effectiveMonitor = Settings.data.colorSchemes.monitorForColors;
-    if (effectiveMonitor === "" || effectiveMonitor === undefined) {
-      effectiveMonitor = Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
-    }
-    if (screenName !== undefined && screenName !== effectiveMonitor) {
+    // The wallpaper on the first monitor decides the theme
+    if (screenName !== undefined && screenName !== _themeMonitor) {
       return;
     }
 
@@ -1010,20 +998,15 @@ Singleton {
     if (!favorite)
       return;
 
-    // Track which auto-triggered properties are changing to avoid redundant generation calls
-    var generationMethodChanging = Settings.data.colorSchemes.generationMethod !== favorite.generationMethod;
     var darkModeChanging = Settings.data.colorSchemes.darkMode !== favorite.darkMode;
 
     // Update settings to match the favorite's saved color scheme
-    Settings.data.colorSchemes.useWallpaperColors = favorite.useWallpaperColors;
     Settings.data.colorSchemes.predefinedScheme = favorite.colorScheme;
-    Settings.data.colorSchemes.generationMethod = favorite.generationMethod;
     Settings.data.colorSchemes.darkMode = favorite.darkMode;
 
-    // Only explicitly trigger generation if the auto-triggered properties didn't change.
-    // If generationMethod or darkMode changed, their change handlers already called generate().
-    if (!generationMethodChanging && !darkModeChanging) {
-      AppThemeService.generate();
+    // A dark mode change already re-applies the scheme
+    if (!darkModeChanging) {
+      ColorSchemeService.applyScheme(favorite.colorScheme);
     }
   }
 
@@ -1054,11 +1037,7 @@ Singleton {
   }
 
   function _updateCurrentWallpaperFavorites() {
-    var effectiveMonitor = Settings.data.colorSchemes.monitorForColors;
-    if (effectiveMonitor === "" || effectiveMonitor === undefined) {
-      effectiveMonitor = Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "";
-    }
-    var wp = getWallpaper(effectiveMonitor);
+    var wp = getWallpaper(_themeMonitor);
     if (wp && isFavorite(wp)) {
       updateFavoriteColorScheme(wp);
     }

@@ -3,9 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import qs.Commons
-import qs.Services.Location
-import qs.Services.System
-import qs.Services.UI
 import qs.Widgets
 
 // Calendar month grid with navigation
@@ -32,37 +29,17 @@ NBox {
     return weekNumber;
   }
 
-  // Helper function to check if an event is all-day
-  function isAllDayEvent(event) {
-    const duration = event.end - event.start;
-    const startDate = new Date(event.start * 1000);
-    const isAtMidnight = startDate.getHours() === 0 && startDate.getMinutes() === 0;
-    return duration === 86400 && isAtMidnight;
-  }
-
   // Navigation functions
   function navigateToPreviousMonth() {
     let newDate = new Date(root.calendarYear, root.calendarMonth - 1, 1);
     root.calendarYear = newDate.getFullYear();
     root.calendarMonth = newDate.getMonth();
-    const now = new Date();
-    const monthStart = new Date(root.calendarYear, root.calendarMonth, 1);
-    const monthEnd = new Date(root.calendarYear, root.calendarMonth + 1, 0);
-    const daysBehind = Math.max(0, Math.ceil((now - monthStart) / (24 * 60 * 60 * 1000)));
-    const daysAhead = Math.max(0, Math.ceil((monthEnd - now) / (24 * 60 * 60 * 1000)));
-    CalendarService.loadEvents(daysAhead + 30, daysBehind + 30);
   }
 
   function navigateToNextMonth() {
     let newDate = new Date(root.calendarYear, root.calendarMonth + 1, 1);
     root.calendarYear = newDate.getFullYear();
     root.calendarMonth = newDate.getMonth();
-    const now = new Date();
-    const monthStart = new Date(root.calendarYear, root.calendarMonth, 1);
-    const monthEnd = new Date(root.calendarYear, root.calendarMonth + 1, 0);
-    const daysBehind = Math.max(0, Math.ceil((now - monthStart) / (24 * 60 * 60 * 1000)));
-    const daysAhead = Math.max(0, Math.ceil((monthEnd - now) / (24 * 60 * 60 * 1000)));
-    CalendarService.loadEvents(daysAhead + 30, daysBehind + 30);
   }
 
   // Wheel handler for month navigation
@@ -119,7 +96,6 @@ NBox {
         onClicked: {
           root.calendarMonth = root.now.getMonth();
           root.calendarYear = root.now.getFullYear();
-          CalendarService.loadEvents();
         }
       }
 
@@ -173,50 +149,6 @@ NBox {
     RowLayout {
       Layout.fillWidth: true
       spacing: 0
-
-      // Helper functions
-      function hasEventsOnDate(year, month, day) {
-        if (!CalendarService.available || CalendarService.events.length === 0)
-          return false;
-        const targetDate = new Date(year, month, day);
-        const targetStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime() / 1000;
-        const targetEnd = targetStart + 86400;
-        return CalendarService.events.some(event => {
-                                             return (event.start >= targetStart && event.start < targetEnd) || (event.end > targetStart && event.end <= targetEnd) || (event.start < targetStart && event.end > targetEnd);
-                                           });
-      }
-
-      function getEventsForDate(year, month, day) {
-        if (!CalendarService.available || CalendarService.events.length === 0)
-          return [];
-        const targetDate = new Date(year, month, day);
-        const targetStart = Math.floor(new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime() / 1000);
-        const targetEnd = targetStart + 86400;
-        return CalendarService.events.filter(event => {
-                                               return (event.start >= targetStart && event.start < targetEnd) || (event.end > targetStart && event.end <= targetEnd) || (event.start < targetStart && event.end > targetEnd);
-                                             });
-      }
-
-      function isMultiDayEvent(event) {
-        if (root.isAllDayEvent(event)) {
-          return false;
-        }
-        const startDate = new Date(event.start * 1000);
-        const endDate = new Date(event.end * 1000);
-        const startDateOnly = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-        const endDateOnly = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-        return startDateOnly.getTime() !== endDateOnly.getTime();
-      }
-
-      function getEventColor(event, isToday) {
-        if (isMultiDayEvent(event)) {
-          return isToday ? Color.mOnSecondary : Color.mTertiary;
-        } else if (root.isAllDayEvent(event)) {
-          return isToday ? Color.mOnSecondary : Color.mSecondary;
-        } else {
-          return isToday ? Color.mOnSecondary : Color.mPrimary;
-        }
-      }
 
       // Week numbers column
       ColumnLayout {
@@ -357,62 +289,6 @@ NBox {
                 opacity: modelData.currentMonth ? 1.0 : 0.4
                 pointSize: Style.fontSizeM
                 font.weight: modelData.today ? Style.fontWeightBold : Style.fontWeightMedium
-              }
-
-              // Event indicator dots
-              Row {
-                visible: Settings.data.location.showCalendarEvents && parent.parent.parent.parent.hasEventsOnDate(modelData.year, modelData.month, modelData.day)
-                spacing: 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: Style.marginXS
-
-                Repeater {
-                  model: parent.parent.parent.parent.parent.getEventsForDate(modelData.year, modelData.month, modelData.day)
-
-                  Rectangle {
-                    width: 4
-                    height: width
-                    radius: Style.radiusXXS
-                    color: parent.parent.parent.parent.parent.getEventColor(modelData, modelData.today)
-                  }
-                }
-              }
-
-              MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                enabled: Settings.data.location.showCalendarEvents
-
-                onEntered: {
-                  const events = parent.parent.parent.parent.getEventsForDate(modelData.year, modelData.month, modelData.day);
-                  if (events.length > 0) {
-                    const summaries = events.map(event => {
-                                                   if (root.isAllDayEvent(event)) {
-                                                     return event.summary;
-                                                   } else {
-                                                     const timeFormat = Settings.data.location.use12hourFormat ? "hh:mm AP" : "HH:mm";
-                                                     const start = new Date(event.start * 1000);
-                                                     const startFormatted = I18n.locale.toString(start, timeFormat);
-                                                     const end = new Date(event.end * 1000);
-                                                     const endFormatted = I18n.locale.toString(end, timeFormat);
-                                                     return `${startFormatted}-${endFormatted} ${event.summary}`;
-                                                   }
-                                                 }).join('\n');
-                    TooltipService.show(parent, summaries, "auto", Style.tooltipDelay, Settings.data.ui.fontFixed);
-                  }
-                }
-
-                onClicked: {
-                  const dateWithSlashes = `${(modelData.month + 1).toString().padStart(2, '0')}/${modelData.day.toString().padStart(2, '0')}/${modelData.year.toString().substring(2)}`;
-                  if (ProgramCheckerService.gnomeCalendarAvailable) {
-                    Quickshell.execDetached(["gnome-calendar", "--date", dateWithSlashes]);
-                  }
-                }
-
-                onExited: {
-                  TooltipService.hide();
-                }
               }
 
               Behavior on color {
