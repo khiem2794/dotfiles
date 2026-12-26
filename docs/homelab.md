@@ -77,7 +77,7 @@ Then choose the model on Telegram: `/model <name> --provider ai-gateway --global
 - **Projects:** list the folders Hermes may use in `homelab.hermes_shared_folders` in `host/host.nix`, such as `"Repos/<org>"`, then rebuild. `~/Repos/<org>` becomes `/srv/hermes/Repos/<org>` for Hermes, and it can't open the rest of your home. Create each folder before rebuilding, or Hermes won't start. Never list the dotfiles, because you build them as root.
   - Both of you can edit the files, and they stay owned by you. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
   - Hermes can change git hooks, git config and scripts in there, which later run as you.
-- **Settings:** `hermes setup` and `hermes config set` are blocked on NixOS. Edit `/var/lib/hermes/.hermes/.env` for keys, then restart the service.
+- **Settings:** change them in the web UI, for Hermes and for each agent you create there. Rebuilds keep them, except the few set in `software/hermes.nix`. In a terminal, `hermes setup` and `hermes config set` are still blocked on NixOS. For keys, edit `/var/lib/hermes/.hermes/.env`, then restart the service.
 - **Web UI:** the Webapp, at `http://<tailscale-ip>:9120` or `http://<hostname>:9120` from any device on your Tailscale, and `http://localhost:9120` on the PC. The firewall keeps it off your home network, so don't open port 9120.
   - **Login:** add these to `.env`, then restart the service. Without the first two the web UI stays off. The secret keeps you logged in when Hermes restarts; create it with `openssl rand -base64 32`.
     - `HERMES_DASHBOARD_BASIC_AUTH_USERNAME`

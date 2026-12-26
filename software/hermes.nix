@@ -47,6 +47,9 @@ in {
   };
 
   systemd.services.hermes-agent = {
+    # The module locks all settings, so the web UI can't edit agents. This unlocks them.
+    # A rebuild keeps those edits, except where they clash with settings in this file
+    environment.HERMES_MANAGED = lib.mkForce "false";
     requires = [ "hermes-shared-folders.service" ];
     after = [ "hermes-shared-folders.service" ];
     serviceConfig.ReadWritePaths = [ shared ];
