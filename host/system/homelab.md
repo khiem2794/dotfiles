@@ -1,6 +1,6 @@
 # Homelab: you talk to Hermes, Claude Code writes, GitHub tests, Dokploy hosts beta
 
-**Your setup:** a brand new PC with NixOS, 32 GB RAM and 1 TB disk, which is plenty. It hosts **beta**; production lives elsewhere (AWS, Vercel or similar). Some apps are public through your Cloudflare domain; others are private and used only by your other apps. The Dokploy panel stays private on Tailscale.
+**The setup:** an always-on PC with NixOS. It hosts **beta**; production lives elsewhere (AWS, Vercel or similar). Some apps are public through your Cloudflare domain; others are private and used only by your other apps. The Dokploy panel stays private on Tailscale.
 
 ## The flow
 1. You message Hermes: "add login to myapp".
@@ -20,19 +20,19 @@
 - **Claude Code and `gh`**: from Nix. Hermes' logins for them are in `/var/lib/hermes`, separate from yours.
 - **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`software/cloudflared.nix`), so it doesn't depend on Dokploy.
 
-## Dotfiles changes
-- `flake.nix`: add the community module `github:el-kurto/nix-dokploy` and pass it through `specialArgs`, together with `pkgsUnstable`.
-- `host/system/homelab.nix` (new, tracked), enabled by `"homelab"` in the PC's `system` list in `host.nix`:
+## In the dotfiles
+- `flake.nix`: has the community module `github:el-kurto/nix-dokploy` and the Hermes flake as inputs, and passes them to the modules.
+- `host/system/homelab.nix`, enabled by `"homelab"` in the PC's `system` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
   - One runner per organization with `runner = true` in `homelab.github_orgs`, with `ephemeral = true` and `Restart` forced to `always`.
-- `software/dokploy.nix` (new), imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
+- `software/dokploy.nix`, imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
-- `software/hermes.nix` (new), also a NixOS module imported by `host/system/homelab.nix`: the `hermes-agent` service, from the flake input of the same name, and the folders it shares with you.
-- `software/cloudflared.nix` (new), also a NixOS module imported by `host/system/homelab.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
+- `software/hermes.nix`, also a NixOS module imported by `host/system/homelab.nix`: the `hermes-agent` service, from the flake input of the same name, and the folders it shares with you.
+- `software/cloudflared.nix`, also a NixOS module imported by `host/system/homelab.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
 - Secrets live in `/var/lib/`, never in git or Nix files.
 
-## First setup on the new PC
+## First setup
 1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware-configuration.nix`.
 2. Choose how the PC will run:
    - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `category`.
@@ -95,7 +95,7 @@ Then choose the model on Telegram: `/model <name> --provider ai-gateway --global
 - **Don't let Claude Code see an `ANTHROPIC_API_KEY`**, and don't use `--bare`. With `claude -p`, a key always overrides your subscription and gets billed; `--bare` ignores subscription logins.
 - **Terms:** [Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allows signing in to unmodified Claude Code with your own plan and expects ordinary individual use. The page doesn't directly cover another agent driving it, so keep it to your own projects. An API key is the fallback.
 - **Hermes' own model:** chosen with `/model` on Telegram, through Vercel AI Gateway. The key belongs only in Hermes' `.env`.
-  - Pick a model that is good at tool calling and has at least 64,000 tokens of context, which Hermes' docs give as the minimum for agent use.
+  - Pick a model that is good at tool calling and meets the minimum context size in Hermes' docs.
   - Set a spending limit in Vercel, because Hermes runs all day.
   - Check the data rules of the gateway and the model provider before sending private code.
   - Hermes reads messages, CI logs and your "yes", so don't choose the very cheapest model. A weak one is more likely to skip the approval rule.
@@ -118,7 +118,7 @@ You choose this per service, so one monorepo can have a public web UI and a priv
 - **Public:** give the service a domain in Dokploy with HTTPS off, because Cloudflare provides it. Then add that exact hostname to the Cloudflare Tunnel, pointing to `http://localhost:80`. Delete any existing DNS record for that name first.
 - **Use single-level names** such as `beta-app.example.com`. Cloudflare's free certificate doesn't cover `beta.app.example.com`.
 - **Don't use a wildcard (`*.example.com`) in the tunnel.** Listing each hostname means nothing becomes public by accident.
-- **If a hostname doesn't resolve**, check its DNS record in Cloudflare. It should be a proxied `CNAME` to `<tunnel-id>.cfargotunnel.com`. Devices can remember a missing name for up to 30 minutes.
+- **If a hostname doesn't resolve**, check its DNS record in Cloudflare. It should be a proxied `CNAME` to `<tunnel-id>.cfargotunnel.com`. Devices can remember a missing name for a while.
 - **Private to its own repo:** no domain and no ports. Nothing else to do.
 - **Private but shared with other apps:** create one Docker network in Dokploy called `internal`. In each app's Networks section, attach it only to the shared service and the services that call it.
 - **Give shared services unique names**, such as `billing-api` instead of `api`. If two apps on one network both have an `api`, [Docker may send the request to the wrong one](https://docs.dokploy.com/docs/core/docker-compose/utilities).
@@ -164,15 +164,9 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 ## Risks to know about
 - **The compose file is powerful.** It can mount folders from your PC, so a bad one could take over the machine. A green push to `main` deploys it without asking, so Hermes must show you changes to `docker-compose.yml`, `ci.sh`, `flake.nix` or a Dockerfile before pushing them.
 - **That approval is a rule, not a lock.** Hermes can technically push those files without asking.
-- **Dokploy doesn't list NixOS as a tested system**, and the module is a community project. If it causes trouble, run Dokploy in a Debian VM; 32 GB RAM leaves room for one.
+- **Dokploy doesn't list NixOS as a tested system**, and the module is a community project. If it causes trouble, run Dokploy in a Debian VM.
 - **The panel (port 3000) bypasses the NixOS firewall**, so your home network can reach it. Use a strong password and never forward that port.
 - **Rollback:** on beta, `git revert` the commit and push. That doesn't undo database changes.
 - **Nothing is backed up.** If the disk fails, you lose Dokploy's settings, app data and Hermes' files. Code pushed to GitHub is safe. Never change or delete `dokploy-encryption-key`, because Dokploy's saved data can't be read without it.
 - **The agent can edit `ci.sh`**, so it could weaken its own tests. This is another reason the rules make Hermes show you changes to it.
-- **Update the flake monthly.** GitHub [stops sending jobs to runners over 63 days behind](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).
-
-## Status
-- **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, `software/cloudflared.nix`, `software/hermes.nix`, the flake inputs and `templates/homelab-app`.
-- **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app publicly through the tunnel, and a push to `main` passes CI and reaches beta.
-- **Not tested:** Hermes and the `internal` network. The build order above covers these.
-- **Not built:** production releases.
+- **Update the flake monthly.** GitHub [stops sending jobs to runners that are too old](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).

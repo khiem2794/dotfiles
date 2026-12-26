@@ -1,4 +1,3 @@
 config/nvim/nvim-pack-lock.json
-config/_host.nix
 /host/*.nix
 !/host/*.example.nix

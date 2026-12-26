@@ -16,10 +16,9 @@
       configuration.nix, hardware-configuration.nix  # NixOS only
       system/          # tracked NixOS modules: base, desktop, homelab, plus homelab.md (plan and setup)
     category/          # base (shared home-manager setup) and groups of software: desktop, development, server
-    software/          # one file per app: package + config link (dokploy.nix and cloudflared.nix are NixOS modules)
+    software/          # one file per app: package + config link (cloudflared.nix, dokploy.nix and hermes.nix are NixOS modules)
     config/            # raw app configs
     templates/         # starting point for repos hosted on the homelab
-    hosts/             # old per-machine files, kept until each machine has moved to host/
   ```
 
   `type` in `host.nix` is `nixos` (NixOS + home-manager module) or `home` (standalone home-manager on another distro, GUI apps wrapped with nixGL).
@@ -41,8 +40,8 @@
     sudo nixos-rebuild switch --flake path:.#<hostname>      # type = "nixos"
     home-manager switch -b backup --flake path:.#<hostname>  # type = "home"
 
-    # First run of home-manager, before it is installed
-    nix run home-manager/release-26.05 -- switch -b backup --flake path:.#<hostname>
+    # First run of home-manager, before it is installed. <release> is the one in flake.nix
+    nix run home-manager/release-<release> -- switch -b backup --flake path:.#<hostname>
   ```
 
   Configs linked with `mkOutOfStoreSymlink` (nvim, kitty, hypr, ...) point at the repo, so edits apply without a rebuild. The `hypr` values in `host.nix` do need one. `dotfiles` in `host.nix` must match the clone location relative to `$HOME`.
