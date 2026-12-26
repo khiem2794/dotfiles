@@ -7,6 +7,7 @@
 # stateVersion  NixOS release this machine was first installed with, e.g. "26.11", retrieved from `nixos-version` or `home-manager --version`
 # dotfiles      dotfiles clone folder location relative to $HOME (e.g. "Repos/dotfiles")
 # github_org    only for host/system/homelab.nix
+# hermes_shared_folders  only for homelab: folders relative to $HOME that Hermes can read and change, [ ] for none. They must exist. Never share the dotfiles, root builds them. Eg: [ "Repos/work" ]
 # system        NixOS only: files in host/system/ (desktop, homelab), base is always imported. Eg: [ "desktop" ]
 # category      files in category/ (desktop, development, server), base is always imported. Eg: [ "desktop" "development" ]
 # software      software/<name>.nix if it exists (flags ignored), else the nixpkgs package. Eg: software = [ { name = "firefox"; unstable = true; gui = true; } ];
@@ -32,6 +33,7 @@
   stateVersion = "";
   dotfiles = "";
   github_org = "";
+  hermes_shared_folders = [ ];
   system = [ "desktop" ];
   category = [ "desktop" "development" ];
   software = [

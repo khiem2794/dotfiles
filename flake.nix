@@ -24,9 +24,11 @@
       url = "github:el-kurto/nix-dokploy/2eb074e2f713dbfaa299ee50975e1688eaed0ecf"; # Dokploy v0.31.13. Back up its database before changing this
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    hermes-agent.url = "github:NousResearch/hermes-agent"; # Keeps its own nixpkgs, which its build is tested with
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixgl, herdr-nix, nix-dokploy, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, nixgl, herdr-nix, nix-dokploy, hermes-agent, ... }:
     let
       host = import ./host/host.nix;
 
@@ -54,7 +56,7 @@
         nixpkgs.lib.nixosSystem {
           system = host.arch;
           specialArgs = {
-            inherit host nix-dokploy;
+            inherit host nix-dokploy hermes-agent;
             pkgsUnstable = pkgsUnstable host.arch;
           };
           modules = [

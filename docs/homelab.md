@@ -16,8 +16,8 @@
 - **Tailscale**: private access to the PC and the Dokploy panel.
 - **Docker + Dokploy**: Dokploy brings Traefik, which routes each domain to the right service.
 - **GitHub Actions runner**: `services.github-runners` in NixOS.
-- **Hermes**: official Docker image, using a model through Vercel AI Gateway. You chat with it on Telegram.
-- **Claude Code and `gh`**: from Nix, mounted read-only into the Hermes container. Their logins are in its persistent home (`/opt/data/home`).
+- **Hermes**: its official NixOS module, as a service with its own `hermes` user, using a model through Vercel AI Gateway. You chat with it on Telegram.
+- **Claude Code and `gh`**: from Nix. Hermes' logins for them are in `/var/lib/hermes`, separate from yours.
 - **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`software/cloudflared.nix`), so it doesn't depend on Dokploy.
 
 ## Dotfiles changes
@@ -25,10 +25,10 @@
 - `host/system/homelab.nix` (new, tracked), enabled by `"homelab"` in the PC's `system` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
   - The runner, with `ephemeral = true` and `Restart` forced to `always`.
-  - The Hermes container, with `/var/lib/hermes`, `~/Repos` and, read-only, the dotfiles, `/nix/store`, Claude Code, `gh` and a git config. No Docker socket.
 - `software/dokploy.nix` (new), imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
+- `software/hermes.nix` (new), also a NixOS module imported by `host/system/homelab.nix`: the `hermes-agent` service, from the flake input of the same name, and the folders it shares with you.
 - `software/cloudflared.nix` (new), also a NixOS module imported by `host/system/homelab.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
 - Secrets live in `/var/lib/`, never in git or Nix files.
 
@@ -58,23 +58,27 @@ sudo tailscale up --ssh
 ```
 
 ## Hermes and Claude Code
-Set up Hermes (model, chat app and who may message it):
+Hermes runs as the `hermes-agent` service from `software/hermes.nix`. After the first rebuild, set it up as the `hermes` user:
 ```bash
-sudo systemctl stop docker-hermes
-sudo docker run -it --rm -v /var/lib/hermes:/opt/data nousresearch/hermes-agent setup
-sudo systemctl start docker-hermes
-```
-Claude Code, `gh` and the git settings come from `host/system/homelab.nix`. Log in to both once; the logins stay in `/var/lib/hermes`:
-```bash
-sudo docker exec -it -u hermes -e HOME=/opt/data/home hermes bash
+sudo -iu hermes
+nano ~/.hermes/.env  # AI_GATEWAY_API_KEY, TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USERS, one NAME=value per line
+chmod 600 ~/.hermes/.env
 claude         # log in with your subscription, then /exit
 gh auth login  # GitHub.com, HTTPS, paste the Hermes token
+git config --global user.name hermes
+git config --global user.email <address>
+git config --global url."https://github.com/".insteadOf git@github.com:  # it has no SSH key
+exit
+sudo systemctl restart hermes-agent
 ```
+Then choose the model on Telegram: `/model <name> --provider ai-gateway --global`. Without `--global` it only applies to that chat.
 
-- **Projects** live in `~/Repos`. Hermes sees that folder at the same path as you, `/home/<user>/Repos`, and nothing else in your home. A new project only needs cloning there; no rebuild is needed.
-  - It runs with your user ID, so you can both edit the files. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
-  - Hermes can change everything in there, including git hooks and scripts that later run as you. The dotfiles are read-only for Hermes, because you build them as root.
-- **Updates:** Claude Code comes from `nixpkgs-unstable` and doesn't update itself. Run `nix flake update nixpkgs-unstable` and rebuild, which restarts Hermes.
+- **Projects:** list the folders Hermes may use in `hermes_shared_folders` in `host/host.nix`, such as `"Repos/<org>"`, then rebuild. `~/Repos/<org>` becomes `/srv/hermes/Repos/<org>` for Hermes, and it can't open the rest of your home. Create each folder before rebuilding, or Hermes won't start. Never list the dotfiles, because you build them as root.
+  - Both of you can edit the files, and they stay owned by you. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
+  - Hermes can change git hooks, git config and scripts in there, which later run as you.
+- **Settings:** `hermes setup` and `hermes config set` are blocked on NixOS. Edit `/var/lib/hermes/.hermes/.env` for keys, then restart the service.
+- **Logs:** `journalctl -u hermes-agent -f`
+- **Updates:** `nix flake update hermes-agent` for Hermes and `nix flake update nixpkgs-unstable` for Claude Code, then rebuild. Neither updates itself. Hermes is built on this PC, so its updates take a while.
 - **Never put a key in a Nix file.** Hermes can read all of `/nix/store`.
 - Hermes has a [built-in Claude Code skill](https://hermesagent.com/docs/user-guide/skills/bundled/autonomous-ai-agents/autonomous-ai-agents-claude-code) that runs `claude -p "<task>"` in the project folder.
 - **Split the jobs:** Claude Code edits code. Hermes commits, pushes, reads CI and asks you before pushing risky files (see Risks).
@@ -82,15 +86,15 @@ gh auth login  # GitHub.com, HTTPS, paste the Hermes token
 - **Sign-in:** the Claude Code login is saved in the persistent home. It does expire, so check it with `claude auth status --text`.
 - **Don't let Claude Code see an `ANTHROPIC_API_KEY`**, and don't use `--bare`. With `claude -p`, a key always overrides your subscription and gets billed; `--bare` ignores subscription logins.
 - **Terms:** [Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allows signing in to unmodified Claude Code with your own plan and expects ordinary individual use. The page doesn't directly cover another agent driving it, so keep it to your own projects. An API key is the fallback.
-- **Hermes' own model:** chosen with `hermes model`, through Vercel AI Gateway. The key belongs only in Hermes' own settings in `/var/lib/hermes`.
+- **Hermes' own model:** chosen with `/model` on Telegram, through Vercel AI Gateway. The key belongs only in Hermes' `.env`.
   - Pick a model that is good at tool calling and has at least 64,000 tokens of context, which Hermes' docs give as the minimum for agent use.
   - Set a spending limit in Vercel, because Hermes runs all day.
   - Check the data rules of the gateway and the model provider before sending private code.
   - Hermes reads messages, CI logs and your "yes", so don't choose the very cheapest model. A weak one is more likely to skip the approval rule.
-- **Keep the two separate:** don't set `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN` for the gateway in the container. They could redirect Claude Code away from your subscription.
+- **Keep the two separate:** don't set `ANTHROPIC_BASE_URL` or `ANTHROPIC_AUTH_TOKEN` in Hermes' `.env`. They could redirect Claude Code away from your subscription.
 - **Telegram:** anyone can find a bot, so `TELEGRAM_ALLOWED_USERS` must list only your own user ID.
 - Keep shared rules in `AGENTS.md`, which Hermes loads, plus a `CLAUDE.md` containing only `@AGENTS.md`.
-- The container can't run `nix`, so the full tests run only in CI. Expect some push-and-fix rounds.
+- Hermes can run `nix`, so it can run `nix develop -c ./ci.sh` in a project before pushing. CI still decides what reaches beta.
 
 ## Monorepos
 - **One repo = one Dokploy "Compose" app.** `docker-compose.yml` lists the web API, web UI, workers and so on, each built from its own folder.
@@ -127,7 +131,7 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 - **Template repo:** push the contents of `templates/homelab-app`, including the hidden `.github` folder, to a private repo named `app-template`, then tick "Template repository" in its settings. It holds a small working web + API app, the workflow and the agent rules.
 
 ## Adding a new project
-1. Create the repo from the template.
+1. Create the repo from the template and clone it into a folder shared with Hermes.
 2. In Dokploy, create a Compose app that tracks `main`, and turn Auto Deploy off. When adding a domain, use the Fetch button to load the service names.
 3. Public services: add the domain in Dokploy and the hostname in Cloudflare. Shared private services: attach `internal`.
 4. In the repo, add the secret `DOKPLOY_API_KEY` and the variable `DOKPLOY_COMPOSE_ID`. Until the variable exists, the `beta` job is skipped. To check the app after each deploy, also add the variable `HEALTH_URL`, such as `https://app.example.com/api/healthz`.
@@ -160,7 +164,7 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 - **Update the flake monthly.** GitHub [stops sending jobs to runners over 63 days behind](https://docs.github.com/en/actions/reference/runners/self-hosted-runners).
 
 ## Status
-- **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, `software/cloudflared.nix`, the flake input and `templates/homelab-app`.
+- **Done:** `host/system/homelab.nix`, `software/dokploy.nix`, `software/cloudflared.nix`, `software/hermes.nix`, the flake inputs and `templates/homelab-app`.
 - **Tested:** the `beta` job handles success, a newer `main`, failed builds, a wrong commit, an unhealthy app and a bad API key against a fake GitHub and Dokploy. On the real PC, Dokploy runs, serves a sample app publicly through the tunnel, and a push to `main` passes CI and reaches beta.
 - **Not tested:** Hermes and the `internal` network. The build order above covers these.
 - **Not built:** production releases.
