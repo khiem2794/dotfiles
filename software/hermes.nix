@@ -9,6 +9,12 @@ in {
   services.hermes-agent = {
     enable = true;
     extraPackages = [ pkgsUnstable.claude-code pkgs.gh ];
+    # Web UI, for this PC and Tailscale. The firewall keeps it off the home network. Listening beyond
+    # localhost also makes Hermes ask for a password, which is in the same .env
+    settings.webapp = {
+      enabled = true;
+      host = "0.0.0.0";
+    };
   };
 
   # The only folders in your home that Hermes can open. The idmap swaps the login user and hermes,

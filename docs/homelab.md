@@ -33,7 +33,7 @@
 - Secrets live in `/var/lib/`, never in git or Nix files.
 
 ## First setup on the new PC
-1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware.nix`.
+1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware-configuration.nix`.
 2. Choose how the PC will run:
    - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `category`.
    - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. Set `autologin = false` in `host/host.nix`.
@@ -78,6 +78,13 @@ Then choose the model on Telegram: `/model <name> --provider ai-gateway --global
   - Both of you can edit the files, and they stay owned by you. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
   - Hermes can change git hooks, git config and scripts in there, which later run as you.
 - **Settings:** `hermes setup` and `hermes config set` are blocked on NixOS. Edit `/var/lib/hermes/.hermes/.env` for keys, then restart the service.
+- **Web UI:** the Webapp, at `http://<tailscale-ip>:9120` or `http://<hostname>:9120` from any device on your Tailscale, and `http://localhost:9120` on the PC. The firewall keeps it off your home network, so don't open port 9120.
+  - **Login:** add these to `.env`, then restart the service. Without the first two the web UI stays off. The secret keeps you logged in when Hermes restarts; create it with `openssl rand -base64 32`.
+    - `HERMES_DASHBOARD_BASIC_AUTH_USERNAME`
+    - `HERMES_DASHBOARD_BASIC_AUTH_PASSWORD`
+    - `HERMES_DASHBOARD_BASIC_AUTH_SECRET`
+  - **Microphone, clipboard reading and notifications:** browsers block these over plain HTTP, except on localhost. To use them from another computer, run `ssh -L 9120:127.0.0.1:9120 <hostname>` there and open `http://localhost:9120`.
+  - Never add it to the Cloudflare Tunnel, because whoever gets in controls Hermes.
 - **Logs:** `journalctl -u hermes-agent -f`
 - **Updates:** `nix flake update hermes-agent` for Hermes and `nix flake update nixpkgs-unstable` for Claude Code, then rebuild. Neither updates itself. Hermes is built on this PC, so its updates take a while.
 - **Never put a key in a Nix file.** Hermes can read all of `/nix/store`.
