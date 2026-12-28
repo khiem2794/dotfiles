@@ -23,6 +23,7 @@ import qs.Modules.Panels.NotificationHistory
 import qs.Modules.Panels.SessionMenu
 import qs.Modules.Panels.Settings
 import qs.Modules.Panels.SystemStats
+import qs.Modules.Panels.Timer
 import qs.Modules.Panels.Tray
 import qs.Modules.Panels.Wallpaper
 import qs.Services.UI
@@ -316,6 +317,12 @@ PanelWindow {
     NetworkPanel {
       id: networkPanel
       objectName: "networkPanel-" + (root.screen?.name || "unknown")
+      screen: root.screen
+    }
+
+    TimerPanel {
+      id: timerPanel
+      objectName: "timerPanel-" + (root.screen?.name || "unknown")
       screen: root.screen
     }
 

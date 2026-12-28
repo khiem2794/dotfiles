@@ -1403,6 +1403,17 @@
     "title": "System Monitor",
     "upload-speed": "Upload speed"
   },
+  "timer": {
+    "countdown": "Timer",
+    "finished": "Timer finished!",
+    "pause": "Pause",
+    "reset": "Reset",
+    "resume": "Resume",
+    "start": "Start",
+    "stop": "Stop",
+    "stopwatch": "Stopwatch",
+    "title": "Timer"
+  },
   "toast": {
     "airplane-mode": {
       "title": "Airplane Mode"
