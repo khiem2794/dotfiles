@@ -1,7 +1,9 @@
 # Project rules
 
-Monorepo: each service lives in `apps/<name>` with its own Dockerfile and an entry in `docker-compose.yml`.
+Monorepo: each service lives in `apps/<tech>-<type>` with its own Dockerfile and an entry in `docker-compose.yml`.
 
+- Name the folder after its tech and type: `react-shadcn-spa`, `go-webapi`, `node-express-webapi`. Rename it if the tech changes.
+- Name the `docker-compose.yml` entry after its role (`web`, `api`). Other services and Dokploy domains use that name, so keep it when the tech changes.
 - Never add `ports:`, `privileged`, host folder mounts or the Docker socket to `docker-compose.yml`.
 - Use named volumes for data, and `${VAR}` for settings that come from Dokploy.
 - `ci.sh` runs all checks. Tools it needs go in `flake.nix`.
