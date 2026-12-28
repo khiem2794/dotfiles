@@ -1403,6 +1403,15 @@
     "title": "System Monitor",
     "upload-speed": "Upload speed"
   },
+  "tailscale": {
+    "admin-console": "Admin Console",
+    "copy-fqdn": "Copy FQDN",
+    "copy-ip": "Copy IP",
+    "fqdn-copied": "FQDN copied",
+    "ip-copied": "IP copied",
+    "not-connected": "Not connected",
+    "title": "Tailscale"
+  },
   "timer": {
     "countdown": "Timer",
     "finished": "Timer finished!",

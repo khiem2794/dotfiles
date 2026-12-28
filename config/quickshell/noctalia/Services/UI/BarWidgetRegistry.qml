@@ -33,6 +33,7 @@ Singleton {
                            "SessionMenu": sessionMenuComponent,
                            "Spacer": spacerComponent,
                            "SystemMonitor": systemMonitorComponent,
+                           "Tailscale": tailscaleComponent,
                            "Timer": timerComponent,
                            "Tray": trayComponent,
                            "Volume": volumeComponent,
@@ -360,6 +361,9 @@ Singleton {
   }
   property Component systemMonitorComponent: Component {
     SystemMonitor {}
+  }
+  property Component tailscaleComponent: Component {
+    Tailscale {}
   }
   property Component timerComponent: Component {
     TimerWidget {}
