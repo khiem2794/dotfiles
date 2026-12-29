@@ -1,8 +1,0 @@
-# No `ports:`. Public services get a domain in Dokploy, the rest stay private.
-services:
-  web:
-    build: apps/caddy-web
-    restart: unless-stopped
-  api:
-    build: apps/node-webapi
-    restart: unless-stopped

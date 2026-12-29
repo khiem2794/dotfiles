@@ -18,7 +18,6 @@
     category/          # base (shared home-manager setup) and groups of software: desktop, development, server
     software/          # one file per app: package + config link (cloudflared.nix, dokploy.nix and hermes.nix are NixOS modules)
     config/            # raw app configs
-    templates/         # starting point for repos hosted on the homelab
   ```
 
   `type` in `host.nix` is `nixos` (NixOS + home-manager module) or `home` (standalone home-manager on another distro, GUI apps wrapped with nixGL).

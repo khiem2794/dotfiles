@@ -85,6 +85,7 @@ Then choose the model on Telegram: `/model <name> --provider ai-gateway --global
     - `HERMES_DASHBOARD_BASIC_AUTH_SECRET`
   - **Microphone, clipboard reading and notifications:** browsers block these over plain HTTP, except on localhost. To use them from another computer, run `ssh -L 9120:127.0.0.1:9120 <hostname>` there and open `http://localhost:9120`.
   - Never add it to the Cloudflare Tunnel, because whoever gets in controls Hermes.
+- **Terminal:** `sudo -iu hermes hermes` opens the same Hermes, with the same sessions and skills. Plain `hermes` fails, because your user can't open `/var/lib/hermes`.
 - **Logs:** `journalctl -u hermes-agent -f`
 - **Updates:** `nix flake update hermes-agent` for Hermes and `nix flake update nixpkgs-unstable` for Claude Code, then rebuild. Neither updates itself. Hermes is built on this PC, so its updates take a while.
 - **Never put a key in a Nix file.** Hermes can read all of `/nix/store`.
@@ -136,7 +137,7 @@ Example: `shop-web` is public, `shop-api` is private to its repo, and `billing-a
 - **Runner token:** organization self-hosted runners, write. One token file per organization with `runner = true`, set in `homelab.github_orgs`.
 - **Dokploy API key:** save it as a secret in each repo, because [free organizations can't share secrets with private repos](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets). Never give it to Hermes; I found no documented way to limit it to deploys.
 - **Dokploy access to the repos:** open the panel by its Tailscale address, then Settings → Git → GitHub. Turn on Organization, create the app, then click its Install icon. GitHub can't send webhooks to a Tailscale address, which is fine because `ci.yml` starts the deploys.
-- **Template repo:** push the contents of `templates/homelab-app`, including the hidden `.github` folder, to a private repo named `app-template`, then tick "Template repository" in its settings. It holds a small working web + API app, the workflow and the agent rules.
+- **Template repo:** the private repo `app-template` in the organization, with "Template repository" ticked in its settings. It holds a small working web + API app, the workflow and the agent rules.
 
 ## Adding a new project
 1. Create the repo from the template and clone it into a folder shared with Hermes.

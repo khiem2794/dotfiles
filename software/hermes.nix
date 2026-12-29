@@ -8,6 +8,7 @@ in {
   # Runs as its own user. Keys are in /var/lib/hermes/.hermes/.env, the model is chosen in chat
   services.hermes-agent = {
     enable = true;
+    addToSystemPackages = true; # The hermes command, run it with: sudo -iu hermes hermes
     extraPackages = [ pkgsUnstable.claude-code pkgs.gh ];
     # Web UI, for this PC and Tailscale. The firewall keeps it off the home network. Listening beyond
     # localhost also makes Hermes ask for a password, which is in the same .env
