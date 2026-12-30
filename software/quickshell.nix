@@ -7,6 +7,11 @@
     qt6.qtmultimedia
     qt6.qtdeclarative
     qt6.qtpositioning
+
+    # Programs Noctalia runs
+    cava      # audio visualizer
+    python3   # Bluetooth pairing
+    wlsunset  # night light
   ]);
   xdg.configFile."quickshell".source =
     config.lib.file.mkOutOfStoreSymlink "/home/${host.user}/${host.dotfiles}/config/quickshell";

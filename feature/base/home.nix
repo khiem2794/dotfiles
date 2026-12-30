@@ -4,7 +4,9 @@ let
   # A feature folder has home.nix (home-manager), system.nix (NixOS only), or both
   feature = name:
     if !builtins.pathExists ../${name} then throw "host.nix: unknown feature \"${name}\", no feature/${name}/"
-    else lib.optional (builtins.pathExists ../${name}/home.nix) ../${name}/home.nix;
+    else if builtins.pathExists ../${name}/home.nix then [ ../${name}/home.nix ]
+    else if host.type == "home" then throw "host.nix: feature \"${name}\" is NixOS only, remove it or set type = \"nixos\""
+    else [ ];
   module = entry: ../../software/${entry.name}.nix;
   hasModule = entry: builtins.pathExists (module entry);
   package = { name, unstable ? false, gui ? false }:

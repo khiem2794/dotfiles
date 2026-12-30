@@ -23,7 +23,7 @@
 ## In the dotfiles
 - `flake.nix`: has the community module `github:el-kurto/nix-dokploy` and the Hermes flake as inputs, and passes them to the modules.
 - `feature/homelab/system.nix`, enabled by `"homelab"` in the PC's `features` list in `host.nix`:
-  - Tailscale with `--ssh`, and sleep disabled.
+  - Sleep disabled. Tailscale with `--ssh` is in `feature/base/system.nix`, which every NixOS machine loads.
   - One runner per organization with `runner = true` in `homelab.github_orgs`, with `ephemeral = true` and `Restart` forced to `always`.
 - `feature/homelab/dokploy.nix`, imported by `feature/homelab/system.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
