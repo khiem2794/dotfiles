@@ -18,27 +18,27 @@
 - **GitHub Actions runner**: `services.github-runners` in NixOS.
 - **Hermes**: its official NixOS module, as a service with its own `hermes` user, using a model through Vercel AI Gateway. You chat with it on Telegram.
 - **Claude Code and `gh`**: from Nix. Hermes' logins for them are in `/var/lib/hermes`, separate from yours.
-- **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`software/cloudflared.nix`), so it doesn't depend on Dokploy.
+- **Cloudflare Tunnel**: makes chosen services public without opening router ports. It runs as a NixOS service (`feature/homelab/cloudflared.nix`), so it doesn't depend on Dokploy.
 
 ## In the dotfiles
 - `flake.nix`: has the community module `github:el-kurto/nix-dokploy` and the Hermes flake as inputs, and passes them to the modules.
-- `host/system/homelab.nix`, enabled by `"homelab"` in the PC's `system` list in `host.nix`:
+- `feature/homelab/system.nix`, enabled by `"homelab"` in the PC's `features` list in `host.nix`:
   - Tailscale with `--ssh`, and sleep disabled.
   - One runner per organization with `runner = true` in `homelab.github_orgs`, with `ephemeral = true` and `Restart` forced to `always`.
-- `software/dokploy.nix`, imported by `host/system/homelab.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
+- `feature/homelab/dokploy.nix`, imported by `feature/homelab/system.nix`. It's a NixOS module, so don't import it in `host/home.nix`:
   - Docker with `live-restore = false`, which Dokploy's Swarm mode requires.
   - `services.dokploy` with its three secret files (database, auth, encryption key). The Swarm address is `127.0.0.1`, as in Dokploy's own setup code, so a changing home IP doesn't break it.
-- `software/hermes.nix`, also a NixOS module imported by `host/system/homelab.nix`: the `hermes-agent` service, from the flake input of the same name, and the folders it shares with you.
-- `software/cloudflared.nix`, also a NixOS module imported by `host/system/homelab.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
+- `feature/homelab/hermes.nix`, also a NixOS module imported by `feature/homelab/system.nix`: the `hermes-agent` service, from the flake input of the same name, and the folders it shares with you.
+- `feature/homelab/cloudflared.nix`, also a NixOS module imported by `feature/homelab/system.nix`: the tunnel, using a token file. Hostnames are managed in the Cloudflare dashboard, so a new app needs no rebuild and no hostname ends up in this public repo.
 - Secrets live in `/var/lib/`, never in git or Nix files.
 
 ## First setup
 1. Clone the repo and create the `host/` files from the templates, as in the README. Copy `/etc/nixos/hardware-configuration.nix` to `host/hardware-configuration.nix`.
 2. Choose how the PC will run:
-   - **Without a screen:** leave `"desktop"` out of `system` in `host/host.nix`, and use `"server"` instead of `"desktop"` in `category`.
-   - **With a screen:** keep both desktop files, but turn off the automatic login, which gives anyone with a keyboard your account. Set `autologin = false` in `host/host.nix`.
+   - **Without a screen:** leave `"display"` and `"desktop"` out of `features` in `host/host.nix`, and use `"server"`.
+   - **With a screen:** also add `"display"` to `features`. It is only Hyprland, the bar and a terminal; use `"desktop"` instead for Bluetooth, screenshots and media apps too. After logging in, start it with `start-hyprland`. Turn off the automatic login, which gives anyone with a keyboard your account. Set `autologin = false` in `host/host.nix`.
 3. In the BIOS, set it to power on when electricity returns.
-4. Create the GitHub organization and its runner token (see GitHub setup below). In `host/host.nix`, add the organization to `homelab.github_orgs` with `runner = true` and its `runner_token_file` (example in `host/host.example.nix`), and add `"homelab"` to `system`.
+4. Create the GitHub organization and its runner token (see GitHub setup below). In `host/host.nix`, add the organization to `homelab.github_orgs` with `runner = true` and its `runner_token_file` (example in `host/host.example.nix`), and add `"homelab"` to `features`.
 5. Create the secret files as root (`sudo -i`), at the paths set in `homelab` in `host/host.nix`. The commands below use the paths from `host/host.example.nix`. Existing ones are kept, because changing the encryption key makes Dokploy's saved data unreadable.
 ```bash
 umask 077; mkdir -p /var/lib/homelab; cd /var/lib/homelab
@@ -59,7 +59,7 @@ sudo tailscale up --ssh
 ```
 
 ## Hermes and Claude Code
-Hermes runs as the `hermes-agent` service from `software/hermes.nix`. After the first rebuild, set it up as the `hermes` user:
+Hermes runs as the `hermes-agent` service from `feature/homelab/hermes.nix`. After the first rebuild, set it up as the `hermes` user:
 ```bash
 sudo -iu hermes
 nano ~/.hermes/.env  # AI_GATEWAY_API_KEY, TELEGRAM_BOT_TOKEN and TELEGRAM_ALLOWED_USERS, one NAME=value per line
@@ -77,7 +77,7 @@ Then choose the model on Telegram: `/model <name> --provider ai-gateway --global
 - **Projects:** list the folders Hermes may use in `homelab.hermes_shared_folders` in `host/host.nix`, such as `"Repos/<org>"`, then rebuild. `~/Repos/<org>` becomes `/srv/hermes/Repos/<org>` for Hermes, and it can't open the rest of your home. Create each folder before rebuilding, or Hermes won't start. Never list the dotfiles, because you build them as root.
   - Both of you can edit the files, and they stay owned by you. Don't edit a project while Hermes is working on it, or your changes can end up in its commit.
   - Hermes can change git hooks, git config and scripts in there, which later run as you.
-- **Settings:** change them in the web UI, for Hermes and for each agent you create there. Rebuilds keep them, except the few set in `software/hermes.nix`. In a terminal, `hermes setup` and `hermes config set` are still blocked on NixOS. For keys, edit `/var/lib/hermes/.hermes/.env`, then restart the service.
+- **Settings:** change them in the web UI, for Hermes and for each agent you create there. Rebuilds keep them, except the few set in `feature/homelab/hermes.nix`. In a terminal, `hermes setup` and `hermes config set` are still blocked on NixOS. For keys, edit `/var/lib/hermes/.hermes/.env`, then restart the service.
 - **Web UI:** the Webapp, at `http://<tailscale-ip>:9120` or `http://<hostname>:9120` from any device on your Tailscale, and `http://localhost:9120` on the PC. The firewall keeps it off your home network, so don't open port 9120.
   - **Login:** add these to `.env`, then restart the service. Without the first two the web UI stays off. The secret keeps you logged in when Hermes restarts; create it with `openssl rand -base64 32`.
     - `HERMES_DASHBOARD_BASIC_AUTH_USERNAME`

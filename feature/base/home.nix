@@ -1,14 +1,18 @@
 # Imported by host/home.nix on every machine.
 { config, lib, pkgs, pkgsUnstable, host, nixgl, ... }:
 let
-  module = entry: ../software/${entry.name}.nix;
+  # A feature folder has home.nix (home-manager), system.nix (NixOS only), or both
+  feature = name:
+    if !builtins.pathExists ../${name} then throw "host.nix: unknown feature \"${name}\", no feature/${name}/"
+    else lib.optional (builtins.pathExists ../${name}/home.nix) ../${name}/home.nix;
+  module = entry: ../../software/${entry.name}.nix;
   hasModule = entry: builtins.pathExists (module entry);
   package = { name, unstable ? false, gui ? false }:
     let pkg = lib.getAttrFromPath (lib.splitString "." name) (if unstable then pkgsUnstable else pkgs);
     in if gui then config.lib.nixGL.wrap pkg else pkg;
 in {
-  imports = [ ../software/fastfetch.nix ../software/starship.nix ]
-  ++ map (name: ./${name}.nix) host.category
+  imports = [ ../../software/fastfetch.nix ../../software/starship.nix ]
+  ++ lib.concatMap feature host.features
   ++ map module (builtins.filter hasModule host.software);
 
   home.username = host.user;

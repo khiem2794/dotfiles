@@ -1,4 +1,4 @@
-# NixOS module, not home-manager: imported from host/system/homelab.nix
+# NixOS module, not home-manager: imported from system.nix
 { lib, pkgs, pkgsUnstable, host, hermes-agent, ... }:
 let
   shared = "/srv/hermes"; # "Repos/foo" in your home is /srv/hermes/Repos/foo for Hermes

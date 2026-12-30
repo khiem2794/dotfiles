@@ -1,4 +1,7 @@
-{ pkgs, host, ... }: {
+{ lib, pkgs, host, ... }: {
+  # Unknown feature names are reported by home.nix
+  imports = lib.filter builtins.pathExists (map (name: ../${name}/system.nix) host.features);
+
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   time.timeZone = host.timezone;

@@ -1,6 +1,6 @@
 # home-manager entry point for this machine. Copy to home.nix.
 { host, ... }: {
-  imports = [ ../category/base.nix ];
+  imports = [ ../feature/base/home.nix ];
 
   home.stateVersion = host.stateVersion;
 

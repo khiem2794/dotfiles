@@ -1,5 +1,5 @@
 { ... }: {
   imports = [
-    ../software/zellij.nix
+    ../../software/zellij.nix
   ];
 }

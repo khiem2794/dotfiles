@@ -7,19 +7,23 @@
 # stateVersion  NixOS release this machine was first installed with, e.g. "26.11", retrieved from `nixos-version` or `home-manager --version`
 # dotfiles      dotfiles clone folder location relative to $HOME (e.g. "Repos/dotfiles")
 # timezone      e.g. "Asia/Ho_Chi_Minh", list them with `timedatectl list-timezones` (NixOS only)
-# autologin     log in without a password on the PC's own screen, only used with "desktop" in system. Use false on a homelab
+# autologin     log in without a password on the PC's own screen, only used with the "display" or "desktop" feature. Use false on a homelab
 # generations   how many NixOS versions to keep in the boot menu to roll back to
-# homelab       only used with "homelab" in system, see host/system/homelab.md
+# homelab       settings for the "homelab" feature, see feature/homelab/README.md
 #   github_orgs            your GitHub orgs, { } for none
 #     runner               true to run this org's CI jobs on this machine, false for no runner
 #     runner_token_file    only for runner = true: file holding the org's runner token. Quote the path, or Nix can copy the token into the world-readable store. Create the file as root before rebuilding
-#   *_file                 files holding the other secrets, same rules as runner_token_file. How to create them: host/system/homelab.md
+#   *_file                 files holding the other secrets, same rules as runner_token_file. How to create them: feature/homelab/README.md
 #     dokploy_db_password_file, dokploy_auth_secret_file
 #     dokploy_encryption_key_file  never change or lose this key, Dokploy's saved data can't be read without it
 #     cloudflared_token_file       token of the Cloudflare Tunnel
 #   hermes_shared_folders  folders relative to $HOME that Hermes can read and change, [ ] for none. They must exist. Never share the dotfiles, root builds them. Eg: [ "Repos/work" ]
-# system        NixOS only: files in host/system/ (desktop, homelab), base is always imported. Eg: [ "desktop" ]
-# category      files in category/ (desktop, development, server), base is always imported. Eg: [ "desktop" "development" ]
+# features      what this machine is for, any of the names below. Each loads feature/<name>/home.nix and, on NixOS, feature/<name>/system.nix, whichever exist. base is always loaded
+#   display     Hyprland, bar, terminal, clipboard
+#   desktop     display plus Bluetooth, screenshots, media apps
+#   development git, editor, language tools
+#   homelab     Dokploy, Hermes, CI runner, Cloudflare Tunnel (NixOS only), see feature/homelab/README.md
+#   server      zellij, for a machine without a screen
 # software      software/<name>.nix if it exists (flags ignored), else the nixpkgs package. Eg: software = [ { name = "firefox"; unstable = true; gui = true; } ];
 #   name        file or package name
 #   unstable    from nixpkgs-unstable
@@ -27,7 +31,7 @@
 # git
 #   name        commit author name
 #   email       commit author email
-# hypr          Hyprland settings, used by the desktop category
+# hypr          Hyprland settings, used by the display feature
 #   vars
 #     browser       command bound to SUPER + F (e.g. "firefox" or "brave-browser --enable-blink-features=MiddleClickAutoscroll")
 #     qs_shell      Quickshell module in config/hypr/, e.g. "qs-noctalia"
@@ -61,8 +65,7 @@
     cloudflared_token_file = "/var/lib/homelab/cloudflared-token";
     hermes_shared_folders = [ "Repos/org-1" "Repos/org-2" ];
   };
-  system = [ "desktop" ];
-  category = [ "desktop" "development" ];
+  features = [ "desktop" "development" ];
   software = [
     { name = "bash"; }
     { name = "firefox"; unstable = true; gui = true; }

@@ -1,4 +1,4 @@
-# NixOS module, not home-manager: imported from host/system/homelab.nix
+# NixOS module, not home-manager: imported from system.nix
 # Hostnames are managed in the Cloudflare dashboard
 { pkgs, host, ... }: {
   systemd.services.cloudflared = {

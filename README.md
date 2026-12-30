@@ -12,11 +12,12 @@
     flake.nix          # builds one config from host/
     host/              # this machine: *.nix is git-ignored, *.example.nix is the template
       host.nix         # values: user, hostname, type, package and module lists, git, hypr
-      home.nix         # imports category/base.nix, plus session variables
-      configuration.nix, hardware-configuration.nix  # NixOS only
-      system/          # tracked NixOS modules: base, desktop, homelab, plus homelab.md (plan and setup)
-    category/          # base (shared home-manager setup) and groups of software: desktop, development, server
-    software/          # one file per app: package + config link (cloudflared.nix, dokploy.nix and hermes.nix are NixOS modules)
+      home.nix         # imports feature/base/home.nix, plus session variables
+      configuration.nix, hardware-configuration.nix  # NixOS only, imports feature/base/system.nix
+    feature/           # one folder per feature: base, display, desktop, development, server, homelab
+      <name>/home.nix    # home-manager part
+      <name>/system.nix  # NixOS part
+    software/          # one home-manager file per app: package + config link
     config/            # raw app configs
   ```
 
@@ -47,23 +48,22 @@
 
 <h2 id="new-software">3. Adding software</h2>
 
-  Pick what a machine gets with the lists in `host.nix`. `base` is always imported, both in `category/` and `host/system/`.
+  Pick what a machine gets with the lists in `host.nix`. A feature is a folder in `feature/` with a `home.nix` (home-manager), a `system.nix` (NixOS only), or both. `base` is always imported.
 
   ```nix
-    category = [ "desktop" "development" ];  # category/<name>.nix
+    features = [ "desktop" "development" ];    # feature/<name>/
     software = [                               # software/<name>.nix if it exists, else from nixpkgs
       { name = "jq"; }
       { name = "opencode"; unstable = true; }  # from nixpkgs-unstable
       { name = "zed-editor"; gui = true; }     # wrapped with nixGL on non-NixOS
     ];
-    system = [ "desktop" ];                    # NixOS only: host/system/<name>.nix
   ```
 
   - No config: add `{ name = "<nixpkgs name>"; }` to `software`, with `unstable = true` and/or `gui = true` as needed.
-  - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then add `{ name = "<app>"; }` to `software` in `host.nix` (`unstable` and `gui` are ignored here, the file decides), or import it in a file in `category/`.
-  - Only for non-NixOS systems: add it to `category/base.nix`, guarded by `host.type == "home"`.
-  - Needs NixOS itself (services, drivers): add `host/system/<name>.nix` and list it in `system` in `host.nix`, or edit `host/configuration.nix`.
+  - With a config: put the raw files in `config/<app>/`, add `software/<app>.nix` with the package and link, then add `{ name = "<app>"; }` to `software` in `host.nix` (`unstable` and `gui` are ignored here, the file decides), or import it in a feature's `home.nix`.
+  - Only for non-NixOS systems: add it to `feature/base/home.nix`, guarded by `host.type == "home"`.
+  - Needs NixOS itself (services, drivers): add `feature/<name>/system.nix` and list `<name>` in `features` in `host.nix`, or edit `host/configuration.nix`.
 
 <h2 id="homelab">4. Homelab</h2>
 
-  `host/system/homelab.nix` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `system` and fill in `homelab` in `host.nix`. Setup steps and design are in [host/system/homelab.md](host/system/homelab.md).
+  `feature/homelab/` turns a NixOS machine into an always-on server with Hermes, Dokploy and a GitHub Actions runner. It is a NixOS module, so add `"homelab"` to `features` and fill in `homelab` in `host.nix`. Setup steps and design are in [feature/homelab/README.md](feature/homelab/README.md).

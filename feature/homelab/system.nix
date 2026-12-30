@@ -1,9 +1,9 @@
-# NixOS module for the always-on PC, imported from host/configuration.nix. See host/system/homelab.md.
+# NixOS module for the always-on PC, loaded by the "homelab" feature. See README.md in this folder.
 { lib, pkgs, host, ... }:
 let
   secrets = "/var/lib/homelab";
 in {
-  imports = [ ../../software/dokploy.nix ../../software/cloudflared.nix ../../software/hermes.nix ];
+  imports = [ ./dokploy.nix ./cloudflared.nix ./hermes.nix ];
 
   services.openssh.enable = true;
   services.openssh.settings.PasswordAuthentication = true;
